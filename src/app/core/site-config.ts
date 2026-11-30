@@ -7,11 +7,11 @@ export const SITE_CONFIG = {
   tagline: 'Ropa de cama pensada para el descanso',
 
   /**
-   * WhatsApp de Piuma (+598 91 345 454) en formato internacional, SOLO DÍGITOS. Es el único
+   * WhatsApp de Piuma (+598 98 410 919) en formato internacional, SOLO DÍGITOS. Es el único
    * lugar del front con el número: links y versión legible salen de core/whatsapp.ts, y el
    * settings.contact.whatsappNumber del API lo reemplaza cuando existe.
    */
-  whatsappNumber: '59891345454',
+  whatsappNumber: '59898410919',
 
   email: 'distrifotosrl@gmail.com',
   instagramUrl: 'https://www.instagram.com/piuma_uy/',

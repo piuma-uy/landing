@@ -153,9 +153,9 @@ test("Piuma es una OnlineStore con logo, sameAs, WhatsApp y areaServed, sin dire
   assert.equal(store.url, "https://piuma.uy/");
   assert.equal(store.logo.url, "https://piuma.uy/assets/images/logo/logo-piuma-terracota.webp");
   assert.deepEqual(store.sameAs, ["https://www.instagram.com/piuma_uy/", "https://linktr.ee/piuma_uy"]);
-  assert.equal(store.telephone, "+59891345454");
-  assert.equal(store.contactPoint.telephone, "+59891345454");
-  assert.match(store.contactPoint.url, /^https:\/\/wa\.me\/59891345454\?text=/);
+  assert.equal(store.telephone, "+59898410919");
+  assert.equal(store.contactPoint.telephone, "+59898410919");
+  assert.match(store.contactPoint.url, /^https:\/\/wa\.me\/59898410919\?text=/);
   assert.deepEqual(
     store.areaServed.map((a: Node) => a.name),
     ["Uruguay", "Montevideo", "Canelones"],
@@ -312,7 +312,7 @@ test("inicio: respuestas citables sobre qué vende, envíos, compra, pago y cont
   for (const q of ["¿Hacen envíos? ¿Dónde es gratis?", "¿Cómo compro en Piuma?", "¿Cómo se paga?", "¿Cómo contacto a Piuma?"])
     assert.ok(html.includes(`<h3>${q}</h3>`), q);
   assert.ok(html.includes("Piuma es una tienda online de ropa de cama de Uruguay."));
-  assert.ok(html.includes("+598 91 345 454") && html.includes("@piuma_uy"));
+  assert.ok(html.includes("+598 98 410 919") && html.includes("@piuma_uy"));
   assert.match(html, /nos escribís por WhatsApp/);
   const online = prerenderPages(index, { ...site, commerce: true }, categories)[0]!.html;
   assert.match(online, /Con transferencia bancaria o con tarjeta a través de Mercado Pago/);
@@ -325,7 +325,7 @@ test("llms.txt: marca, catálogo por categoría con enlaces, envíos y contacto,
     assert.ok(text.includes(`### [${c.name}](https://piuma.uy${catalogPath(c.id)})`), c.id);
     for (const t of c.types) assert.ok(text.includes(`- [${t.fullName}](https://piuma.uy${catalogPath(c.id, t.id)})`), t.id);
   }
-  for (const s of ["https://piuma.uy/envios/", "+598 91 345 454", "@piuma_uy", "https://linktr.ee/piuma_uy", "Montevideo", "Canelones"])
+  for (const s of ["https://piuma.uy/envios/", "+598 98 410 919", "@piuma_uy", "https://linktr.ee/piuma_uy", "Montevideo", "Canelones"])
     assert.ok(text.includes(s), s);
   for (const s of ["Valdivia", "distrifoto", "execute-api", "runtime-config", "/panel", "Desde $"])
     assert.ok(!text.includes(s), s);

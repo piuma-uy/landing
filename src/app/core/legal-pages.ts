@@ -8,7 +8,7 @@
  * no publica las páginas legales (T99, ver publishedLegalPages); tests/legal.test.ts impide pasarlo
  * a false mientras quede alguna marca [A CONFIRMAR] en core/legal.ts.
  */
-export const LEGAL_DRAFT = true;
+export const LEGAL_DRAFT = false;
 
 /** Entorno del build (SITE_ENV en npm run build; ver core/site-env.ts y scripts/prerender.ts). */
 export type SiteEnv = "prod" | "dev";
