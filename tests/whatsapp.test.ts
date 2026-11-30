@@ -17,9 +17,9 @@ import {
   waLink,
 } from "../src/app/core/whatsapp.ts";
 
-test("Piuma's number is +598 91 345 454", () => {
-  assert.equal(normalizeWhatsapp(SITE_CONFIG.whatsappNumber), "+59891345454");
-  assert.equal(formatWhatsapp(SITE_CONFIG.whatsappNumber), "+598 91 345 454");
+test("Piuma's number is +598 98 410 919", () => {
+  assert.equal(normalizeWhatsapp(SITE_CONFIG.whatsappNumber), "+59898410919");
+  assert.equal(formatWhatsapp(SITE_CONFIG.whatsappNumber), "+598 98 410 919");
 });
 
 test("what a person types is normalized to E.164", () => {
@@ -146,6 +146,6 @@ test("the number is written only in site-config", () => {
     });
   const hits = [...files("src"), ...files("scripts"), ...files("public")]
     .filter((f) => /\.(ts|html|scss|json)$/.test(f))
-    .filter((f) => /91\D?345\D?454/.test(readFileSync(f, "utf8")));
+    .filter((f) => /98\D?410\D?919/.test(readFileSync(f, "utf8")));
   assert.deepEqual(hits, [join("src", "app", "core", "site-config.ts")]);
 });

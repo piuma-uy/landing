@@ -20,7 +20,7 @@ export const LEGAL_OWNER = {
   rut: "213 376 180 018",
   /** El mail de atención del sitio (SITE_CONFIG.email); tests/legal.test.ts comprueba que coincidan. */
   email: "distrifotosrl@gmail.com",
-  address: "[A CONFIRMAR: domicilio de Distrifoto SRL]",
+  address: "Valdivia 7981, Montevideo, Uruguay",
 } as const;
 
 export interface LegalSection {
@@ -61,7 +61,7 @@ export function legalDocs(
   const owner = `${LEGAL_OWNER.name}, RUT ${LEGAL_OWNER.rut}, con domicilio en ${LEGAL_OWNER.address}`;
   const contact = `mail a ${LEGAL_OWNER.email} o WhatsApp al ${whatsapp}`;
 
-  const updated = "[A CONFIRMAR: fecha de publicación]";
+  const updated = "30 de noviembre de 2026";
 
   // Arrepentimiento (Ley 17.250 art. 16; desde el 1/1/2027, redacción de la Ley 20.531 art. 108).
   const withdrawal = [
@@ -94,7 +94,7 @@ export function legalDocs(
         title: "Responsable",
         paragraphs: [
           `Los datos que nos das al comprar forman la base de datos de clientes de Piuma, marca de ${owner}.`,
-          "Base de datos inscripta ante la Unidad Reguladora y de Control de Datos Personales (URCDP): [A CONFIRMAR: número y fecha de la resolución de inscripción].",
+          "Distrifoto SRL es responsable de la inscripción de esta base de datos ante la Unidad Reguladora y de Control de Datos Personales (URCDP), según el artículo 28 de la Ley 18.331.",
           `Contacto: ${contact}.`,
         ],
       },

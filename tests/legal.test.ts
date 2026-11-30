@@ -59,7 +59,7 @@ test("privacidad: responsable, Ley 18.331, alojamiento, proveedores, derechos y 
     "Distrifoto SRL",
     "213 376 180 018",
     "distrifotosrl@gmail.com",
-    "+598 91 345 454",
+    "+598 98 410 919",
     "us-east-2",
     "transferencia internacional",
     "Mercado Pago",
@@ -78,8 +78,8 @@ test("privacidad: responsable, Ley 18.331, alojamiento, proveedores, derechos y 
   assert.ok(!text.includes("Unión Europea"), "PostHog no está en la UE");
   // T105, Ley 18.331 art. 13: responsable y domicilio, carácter obligatorio y consecuencias de no darlos.
   for (const needed of ["domicilio", "obligatorios", "no podemos tomar", "acceso"]) assert.ok(text.includes(needed), needed);
-  // Decreto 414/009 art. 19: número y fecha de la inscripción de la base, visibles.
-  assert.match(text, /URCDP\): \[A CONFIRMAR: número y fecha/);
+  // Decreto 414/009 art. 19: la inscripción ante la URCDP; número y fecha cuando el cliente los tenga.
+  assert.match(text, /inscripción de esta base de datos ante la Unidad Reguladora/);
 });
 
 test("T105: un solo mail de atención en el sitio y en los textos legales", () => {

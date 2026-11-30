@@ -75,7 +75,7 @@ node scripts/validate-jsonld.mjs dist/piuma-landing/browser /tmp/sdv   # sale co
   HTML; Google, que sí lo ejecuta, ve la app con el mismo contenido.
 - [`/llms.txt`](https://llmstxt.org): la marca, el catálogo por categoría con enlaces, medidas y colores, los envíos y el
   contacto. Sin precios de demo, API, panel ni dirección fiscal.
-- NAP igual en todos lados: **Piuma**, WhatsApp **+598 91 345 454**, Instagram **@piuma_uy** (un solo lugar:
+- NAP igual en todos lados: **Piuma**, WhatsApp **+598 98 410 919**, Instagram **@piuma_uy** (un solo lugar:
   [`site-config.ts`](../src/app/core/site-config.ts)).
 - `robots.txt` no bloquea a ningún crawler de IA.
 
