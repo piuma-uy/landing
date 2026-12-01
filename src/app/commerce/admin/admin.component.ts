@@ -30,7 +30,16 @@ import { qrPath } from "../qr";
 import { AdminSettingsComponent } from "../admin-settings.component";
 import { AdminUsersComponent } from "./admin-users.component";
 import { shippingSummary } from "../shipping";
-import { PAID_PREVIEW, paidOrderSummary, unitsSold } from "../paid-orders";
+import {
+  PAID_PREVIEW,
+  paidOrderSummary,
+  refundByCard,
+  refundErrorMessage,
+  refundExplanation,
+  refundMethodLabel,
+  refundSummary,
+  unitsSold,
+} from "../paid-orders";
 
 type AdminTab = "overview" | "products" | "transfers" | "settings" | "users";
 /**
@@ -111,6 +120,51 @@ export class AdminComponent {
     else await this.shop.loadMorePaid();
   }
   readonly paidOrderSummary = paidOrderSummary;
+  /** "Devolver" (T125): the paid order whose confirmation is open, its choices and why the
+   * last try failed. One Idempotency-Key per confirmation, kept for its retries. */
+  readonly refunding = signal<string | null>(null);
+  readonly refundError = signal("");
+  refundRestock = true;
+  refundReason = "";
+  private refundKey = "";
+  readonly refundByCard = refundByCard;
+  readonly refundExplanation = refundExplanation;
+  readonly refundMethodLabel = refundMethodLabel;
+  readonly refundSummary = refundSummary;
+  askRefund(order: Order) {
+    this.refundRestock = true;
+    this.refundReason = "";
+    this.refundError.set("");
+    this.refundKey = crypto.randomUUID();
+    this.refunding.set(order.id);
+    // The confirmation opens under the order: bring its title into view and focus.
+    afterNextRender(
+      () => {
+        const title = document.getElementById("refund-title-" + order.id);
+        title?.focus();
+        title?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      },
+      { injector: this.injector },
+    );
+  }
+  closeRefund() {
+    this.refunding.set(null);
+    this.refundError.set("");
+  }
+  async refund(order: Order) {
+    this.refundError.set("");
+    const reason = this.refundReason.trim();
+    const done = await this.shop.refundOrder(
+      order,
+      { restock: this.refundRestock, ...(reason ? { reason } : {}) },
+      this.refundKey,
+    );
+    if (done) this.closeRefund();
+    else
+      this.refundError.set(
+        refundErrorMessage(this.shop.errorCode(), this.shop.error()),
+      );
+  }
   search = "";
   editing: Product | null = null;
   price = 0;
@@ -164,6 +218,7 @@ export class AdminComponent {
   openTab(tab: AdminTab) {
     this.adminTab.set(tab);
     this.reviewing.set(null);
+    this.closeRefund();
   }
   async confirmTotp() {
     await this.shop.confirmTotp(this.totpInput);

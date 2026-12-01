@@ -108,3 +108,41 @@ h2 {
     font-size: 0.75rem;
   }
 }
+
+// "Devolver" (T125): the confirmation opens under the paid order, full width on a phone.
+.paid-order__actions {
+  margin-top: 0.75rem;
+}
+.refund-step {
+  margin-top: 1rem;
+}
+.refund-step__title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.refund-step__how {
+  font-weight: 500;
+}
+.refund-step .checkbox {
+  min-height: 44px;
+  margin: 0.25rem 0 0.5rem;
+}
+.refund-step input:not([type="checkbox"]) {
+  min-height: 44px;
+  margin: 0.35rem 0 0.75rem;
+}
+.refund-step__error {
+  color: var(--color-error);
+  font-weight: 500;
+}
+.refunded-order .status {
+  align-self: center;
+}
+@media (max-width: 599.98px) {
+  .refund-step .actions .btn,
+  .paid-order__actions .btn {
+    flex: 1 1 100%;
+  }
+}

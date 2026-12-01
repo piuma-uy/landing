@@ -186,6 +186,17 @@ export interface Order {
   /** Orders without payment method: the reservation is released after this moment. */
   pendingExpiresAt?: string;
   paidAt?: string;
+  /** Card orders settled by Mercado Pago: the payment a refund goes back through (T125). */
+  paymentId?: string;
+  /** Refunded orders (T125): when, and how. */
+  refundedAt?: string;
+  refundedBy?: string;
+  refund?: {
+    method: "mercadopago" | "transfer";
+    mpRefundId?: string;
+    restocked: boolean;
+    reason?: string;
+  };
 }
 /** "pending" keeps the order reserved without a payment method (nothing to charge yet). */
 export type PayWith = "transfer" | "card" | "pending";
@@ -342,6 +353,8 @@ export class CommerceService {
   readonly metrics = signal<Metric[]>([]);
   /** What "Pedidos pagados" counts, one row per order (T76); null when the API does not list them. */
   readonly paidOrders = signal<Order[] | null>(null);
+  /** "Pedidos devueltos" of the Resumen (T125), newest refund first; null from an older API. */
+  readonly refundedOrders = signal<Order[] | null>(null);
   private readonly paidCursor = signal<string | undefined>(undefined);
   readonly morePaid = computed(() => !!this.paidCursor());
   /** «Botón de arrepentimiento» requests for the Resumen (T109); null when the API has no list. */
@@ -454,6 +467,7 @@ export class CommerceService {
     this.adminProducts.set([]);
     this.metrics.set([]);
     this.paidOrders.set(null);
+    this.refundedOrders.set(null);
     this.paidCursor.set(undefined);
     this.withdrawalRequests.set(null);
     this.pendingTransfers.set([]);
@@ -467,8 +481,8 @@ export class CommerceService {
     this.request(path, method, body),
   );
   /** The API with the session, for panel tabs in their own chunk (Usuarios, T106). */
-  readonly api: ApiRequest = (path, method, body) =>
-    this.request(path, method, body);
+  readonly api: ApiRequest = (path, method, body, headers) =>
+    this.request(path, method, body, headers);
   private readonly cards = new CardApi(
     (path, method, body, headers) => this.request(path, method, body, headers),
     sessionStorage,
@@ -1100,19 +1114,21 @@ export class CommerceService {
   /** Loads the panel; without a second factor it only leaves the enrollment on screen. */
   async loadAdmin() {
     try {
-      const [p, m, paid, t, s, w] = await Promise.all([
+      const [p, m, paid, t, s, w, refunded] = await Promise.all([
         this.pages<Product>("/admin/products"),
         this.pages<Metric>("/admin/metrics"),
         this.loadPaidOrders(),
         this.transfers.pending<Order>(),
         this.transfers.settings(),
         this.loadWithdrawals(),
+        this.loadRefunded(),
         this.loadHistory(),
       ]);
       this.mfaRequired.set(false);
       this.adminProducts.set(p);
       this.metrics.set(m);
       this.setPaid(paid);
+      this.refundedOrders.set(refunded);
       this.withdrawalRequests.set(w);
       this.pendingTransfers.set(t);
       this.settings.set(s);
@@ -1123,10 +1139,11 @@ export class CommerceService {
   }
   /** Newest page of paid orders for the Resumen; null from an API without status=paid
    * (deployed before T76). */
-  private async loadPaidOrders(cursor?: string) {
+  private async loadPaidOrders(cursor?: string, status = "paid") {
     try {
       return await this.request<{ items: Order[]; nextCursor?: string }>(
-        "/admin/orders?status=paid" +
+        "/admin/orders?status=" +
+          status +
           (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
       );
     } catch (e) {
@@ -1134,6 +1151,36 @@ export class CommerceService {
         return null;
       throw e;
     }
+  }
+  /** Latest refunded orders (one page of 50); null from an API without status=refunded (T125). */
+  private async loadRefunded() {
+    const page = await this.loadPaidOrders(undefined, "refunded");
+    return page && page.items;
+  }
+  /**
+   * "Devolver" of a paid order (T125): the whole order, through Mercado Pago for a card or only
+   * recorded for a transfer. `key` is the Idempotency-Key of this confirmation (the same on a
+   * retry). True once the API refunded it; then the panel reloads (figures, lists, stock).
+   */
+  async refundOrder(
+    order: Order,
+    body: { restock: boolean; reason?: string },
+    key: string,
+  ) {
+    let done = false;
+    await this.run(async () => {
+      await this.request(
+        "/admin/orders/" + encodeURIComponent(order.id) + "/refund",
+        "POST",
+        body,
+        { "Idempotency-Key": key },
+      );
+      done = true;
+      await this.loadAdmin();
+      await this.reloadProducts();
+      this.notice.set("Pedido " + orderCode(order) + " devuelto");
+    });
+    return done;
   }
   /** All «Botón de arrepentimiento» requests, newest first; null from an API deployed before T109. */
   private async loadWithdrawals(): Promise<WithdrawalRequest[] | null> {

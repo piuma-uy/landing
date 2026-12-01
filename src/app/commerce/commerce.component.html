@@ -353,7 +353,10 @@
                   </div>
                   <span
                     class="status"
-                    [class.status--cancelled]="order.status === 'cancelled'"
+                    [class.status--cancelled]="
+                      order.status === 'cancelled' ||
+                      order.status === 'refunded'
+                    "
                     >{{ shop.status(order) }}</span
                   >
                 </header>
@@ -517,6 +520,11 @@
                 @if (order.cancelReason) {
                   <p class="muted">
                     Motivo de cancelación: {{ order.cancelReason }}
+                  </p>
+                }
+                @if (order.refundedAt) {
+                  <p class="muted">
+                    Pedido devuelto el {{ dateTime(order.refundedAt) }}.
                   </p>
                 }
                 @if (order.status === "paid") {

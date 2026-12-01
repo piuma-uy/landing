@@ -235,6 +235,89 @@
                   </li>
                 }
               </ul>
+              <!-- T125: "Devolver" asks here, under the order (no browser dialog). -->
+              @if (refunding() === order.id) {
+                <form
+                  class="confirm-step refund-step"
+                  #refundForm="ngForm"
+                  [attr.aria-labelledby]="'refund-title-' + order.id"
+                  (ngSubmit)="refund(order)"
+                >
+                  <h4
+                    class="refund-step__title"
+                    [id]="'refund-title-' + order.id"
+                    tabindex="-1"
+                  >
+                    ¿Devolver el pedido #{{ orderCode(order) }}?
+                  </h4>
+                  <dl class="sure__facts">
+                    <div>
+                      <dt>Total</dt>
+                      <dd class="sure__amount">
+                        {{ shop.money(order.totalMinor, order.currency) }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Pago</dt>
+                      <dd>{{ refundMethodLabel(order) }}</dd>
+                    </div>
+                  </dl>
+                  <p class="refund-step__how">{{ refundExplanation(order) }}</p>
+                  <p class="muted small">
+                    Se devuelve el pedido completo y deja de contar como venta.
+                  </p>
+                  <label class="checkbox"
+                    ><input
+                      type="checkbox"
+                      name="refundRestock"
+                      [(ngModel)]="refundRestock"
+                    />Devolver los productos al stock</label
+                  >
+                  <label [for]="'refund-reason-' + order.id"
+                    >Motivo <span class="muted">(opcional)</span></label
+                  >
+                  <input
+                    [id]="'refund-reason-' + order.id"
+                    name="refundReason"
+                    [(ngModel)]="refundReason"
+                    maxlength="200"
+                    autocomplete="off"
+                    placeholder="Por ejemplo: no le quedó la medida"
+                  />
+                  @if (refundError()) {
+                    <p class="refund-step__error" role="alert">
+                      {{ refundError() }}
+                    </p>
+                  }
+                  <div class="actions">
+                    <button class="btn btn--primary" [disabled]="shop.busy()">
+                      {{
+                        refundByCard(order)
+                          ? "Sí, devolver " +
+                            shop.money(order.totalMinor, order.currency)
+                          : "Sí, ya la devolví"
+                      }}</button
+                    ><button
+                      type="button"
+                      class="btn btn--outline"
+                      (click)="closeRefund()"
+                    >
+                      Volver
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div class="actions paid-order__actions">
+                  <button
+                    type="button"
+                    class="btn btn--outline"
+                    [disabled]="shop.busy()"
+                    (click)="askRefund(order)"
+                  >
+                    Devolver
+                  </button>
+                </div>
+              }
             </article>
           } @empty {
             <p class="panel">Todavía no hay pedidos pagados.</p>
@@ -248,6 +331,38 @@
             >
               Ver más pedidos pagados
             </button>
+          }
+        </section>
+      }
+      @let refunded = shop.refundedOrders() ?? [];
+      @if (refunded.length) {
+        <!-- T125: lo devuelto ya no cuenta en las ventas de arriba. -->
+        <section class="paid-orders" aria-labelledby="refunded-orders-title">
+          <h2 id="refunded-orders-title">Pedidos devueltos</h2>
+          <p class="muted small">
+            No cuentan como ventas cobradas. El más reciente primero.
+          </p>
+          @for (order of refunded; track order.id) {
+            <article
+              class="panel paid-order refunded-order"
+              [attr.data-order]="orderCode(order)"
+            >
+              <header>
+                <h3>Pedido #{{ orderCode(order) }}</h3>
+                <span class="status status--cancelled">Devuelto</span>
+              </header>
+              <p class="muted small">
+                Devuelto el {{ dateTime(order.refundedAt) }} ·
+                {{ order.contact?.name }}
+              </p>
+              <p class="small paid-order__summary">
+                {{ shop.money(order.totalMinor, order.currency) }} ·
+                {{ refundSummary(order) }}
+              </p>
+              @if (order.refund?.reason; as reason) {
+                <p class="small withdrawal-reason">Motivo: {{ reason }}</p>
+              }
+            </article>
           }
         </section>
       }

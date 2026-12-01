@@ -89,6 +89,7 @@ export type Request = <T>(
   path: string,
   method?: string,
   body?: unknown,
+  headers?: Record<string, string>,
 ) => Promise<T>;
 /** Who cancels orders whose transfer did not arrive in time (backend expiry job). */
 export const EXPIRY_PRINCIPAL = "system:transfer-expiry";
@@ -172,6 +173,8 @@ export function statusLabel(
         pending_transfer: "Pendiente de transferencia",
         paid: "Pagado",
         cancelled: "Cancelado",
+        // T125: a paid order the shop gave back (money and, usually, the products).
+        refunded: "Devuelto",
       } as Record<string, string>
     )[order.status] ?? order.status
   );

@@ -110,6 +110,8 @@ test("status labels distinguish expired transfers from manual cancellations", ()
     "Cancelado",
   );
   assert.equal(statusLabel({ status: "pending_payment" }), "Pendiente de pago");
+  // T125: what the buyer and the panel read for a refunded order.
+  assert.equal(statusLabel({ status: "refunded" }), "Devuelto");
 });
 
 test("settings body is a versioned full replacement with blanks as null", () => {
