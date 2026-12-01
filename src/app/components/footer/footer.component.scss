@@ -121,6 +121,22 @@
     text-align: center;
   }
 
+  // Crédito del desarrollador (T122, sólo en dev): discreto, para no competir con el contacto de la tienda.
+  .footer__credit {
+    margin-top: 0.4rem;
+    font-size: 0.76rem;
+
+    a {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--color-accent);
+      }
+    }
+  }
+
   // Va último: al aparecer no corre nada de lo que ya estaba en pantalla (sin layout shift).
   .footer__cost {
     margin-top: 0.4rem;

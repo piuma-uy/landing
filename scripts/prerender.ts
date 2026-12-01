@@ -8,11 +8,13 @@
  * - SEO_OFFERS=1: precios en el JSON-LD y en el texto, cuando el catálogo real esté cargado (B5).
  * - SITE_COMMERCE=1: la tienda vende online (commerceEnabled); cambia "cómo comprar" y "cómo pagar".
  * - SITE_ENV: prod (por defecto) o dev. En prod no se publica el borrador legal (T99): ni sus
- *   páginas ni sus enlaces. package.json pasa el mismo valor a `ng build` (PIUMA_SITE_ENV).
+ *   páginas ni sus enlaces; tampoco el crédito del desarrollador en el pie (T122). package.json pasa
+ *   el mismo valor a `ng build` (PIUMA_SITE_ENV).
  */
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { SITE_CONFIG } from "../src/app/core/site-config.ts";
+import { developerCredit } from "../src/app/core/developer-credit.ts";
 import { type SiteEnv, publishedLegalPages } from "../src/app/core/legal-pages.ts";
 import type { Category } from "../src/app/models/catalog.model.ts";
 import { sortCatalogSizes } from "../src/app/core/sizes.ts";
@@ -27,6 +29,7 @@ const site: Site = {
   offers: process.env["SEO_OFFERS"] === "1",
   commerce: process.env["SITE_COMMERCE"] === "1",
   legalPages: publishedLegalPages(env as SiteEnv),
+  developerCredit: developerCredit(env as SiteEnv),
 };
 
 function lastmod(): string {
@@ -58,5 +61,6 @@ await writeFile(new URL("llms.txt", out), llmsTxt(site, categories));
 console.log(
   `prerender: ${pages.length} páginas (con 404.html), robots.txt, sitemap.xml y llms.txt para ${site.url}` +
     (site.offers ? ", con precios" : "") +
-    (site.legalPages.length ? "" : `, sin las páginas legales (borrador, SITE_ENV=${env})`),
+    (site.legalPages.length ? "" : `, sin las páginas legales (borrador, SITE_ENV=${env})`) +
+    (site.developerCredit ? ", con el crédito del desarrollador en el pie" : ""),
 );

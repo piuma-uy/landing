@@ -41,6 +41,7 @@ import { sortSizes } from "../src/app/core/sizes.ts";
 import { type LegalDoc, legalDocs } from "../src/app/core/legal.ts";
 import { LEGAL_PAGES, type LegalPage } from "../src/app/core/legal-pages.ts";
 import { WITHDRAWAL_LABEL, WITHDRAWAL_PATH } from "../src/app/core/withdrawal.ts";
+import type { DeveloperCredit } from "../src/app/core/developer-credit.ts";
 
 export interface Site {
   /** Origen público sin barra final, ej. https://piuma.uy */
@@ -62,6 +63,8 @@ export interface Site {
    * van en el pie, el sitemap y llms.txt. Vacío con el borrador en prod: sus URLs caen en la 404.
    */
   legalPages: readonly LegalPage[];
+  /** Crédito del desarrollador al final del pie (developerCredit según SITE_ENV, T122); sin él, nada. */
+  developerCredit?: DeveloperCredit | null;
 }
 
 export interface Page extends PageMeta {
@@ -396,7 +399,12 @@ function body(
     ` · <a href="${escapeHtml(whatsappLink(site))}">WhatsApp ${escapeHtml(formatWhatsapp(site.whatsappNumber))}</a>` +
     ` · <a href="${escapeHtml(site.instagramUrl)}">Instagram ${escapeHtml(instagramHandle(site))}</a>` +
     ` · <a href="mailto:${escapeHtml(site.email)}">${escapeHtml(site.email)}</a>` +
-    ` · ${escapeHtml(site.city)}</p></footer>` +
+    ` · ${escapeHtml(site.city)}</p>` +
+    (site.developerCredit
+      ? `<p>${escapeHtml(site.developerCredit.text)} <a href="${escapeHtml(site.developerCredit.url)}" ` +
+        `target="_blank" rel="noopener noreferrer">${escapeHtml(site.developerCredit.linkLabel)}</a></p>`
+      : "") +
+    `</footer>` +
     `</div>`
   );
 }
