@@ -134,6 +134,9 @@ presupuestos, GitHub, secretos, monitoreo) y lo que falta para abrir al público
 - `SITE_ENV` (`prod` por defecto, o `dev`; T99): mientras las páginas legales sean borrador (`LEGAL_DRAFT` en
   [`legal-pages.ts`](src/app/core/legal-pages.ts)), el build de prod no las publica ni las enlaza. El workflow `Deploy`
   pasa el entorno; `npm start` las muestra. Al aprobarlas, `LEGAL_DRAFT = false` y salen en prod sin más cambios.
+  Con el mismo `SITE_ENV`, sólo dev lleva al final del pie el crédito del desarrollador con enlace a LinkedIn (T122);
+  para mostrarlo también en prod, `DEVELOPER_CREDIT_IN_PROD = true` en
+  [`developer-credit.ts`](src/app/core/developer-credit.ts).
 - Cambios de catálogo, textos y fotos: [`docs/frontend.md`](docs/frontend.md).
 
 ## Correrlo local
