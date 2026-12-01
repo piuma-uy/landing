@@ -8,7 +8,7 @@ import type { SiteEnv } from "./legal-pages";
  * Por ahora el crédito sale sólo en el entorno de prueba (SITE_ENV=dev). Para mostrarlo también en
  * prod (piuma.uy), pasarlo a true: no hace falta cambiar nada más.
  */
-export const DEVELOPER_CREDIT_IN_PROD = false;
+export const DEVELOPER_CREDIT_IN_PROD = true;
 
 export interface DeveloperCredit {
   /** Texto antes del enlace. */
