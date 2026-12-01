@@ -37,3 +37,11 @@ test("cancelled order ends with its own label (expired reservations say Vencido)
     "Vencido:cancelled",
   ]);
 });
+
+test("refunded order (T125): it was paid, then the money went back", () => {
+  assert.deepEqual(states({ status: "refunded" }), [
+    "Pedido recibido:done",
+    "Pago confirmado:done",
+    "Devuelto:cancelled",
+  ]);
+});

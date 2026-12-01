@@ -19,6 +19,13 @@ export function orderProgress(order: ProgressOrder, statusText: string): Progres
   const received: ProgressStep = { label: "Pedido recibido", state: "done" };
   if (order.status === "cancelled")
     return [received, { label: statusText, state: "cancelled" }];
+  // T125: it was paid, then the shop gave the money back.
+  if (order.status === "refunded")
+    return [
+      received,
+      { label: "Pago confirmado", state: "done" },
+      { label: statusText, state: "cancelled" },
+    ];
   const paid = order.status === "paid";
   const handover =
     order.shipping?.method === "delivery" ? "Entrega a coordinar" : "Retiro a coordinar";

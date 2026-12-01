@@ -69,6 +69,22 @@ Configuración "Avisarme también por WhatsApp cuando hay una venta": apagado po
   cuenta sólo los últimos 4 dígitos (`commerce/settings-history.ts`).
 - **Aviso** arriba del panel si los datos bancarios cambiaron en los últimos 7 días, con fecha y usuario.
 
+## Devolver pedido (T125)
+
+En Administrar → Resumen cada pedido de «Pedidos pagados» tiene **Devolver**. Abre la confirmación ahí mismo, debajo del
+pedido (sin `window.confirm` ni `<dialog>`): total, medio de pago, «Devolver los productos al stock» (marcado), motivo
+opcional (hasta 200 caracteres) y qué pasa con la plata. Con tarjeta (el pedido tiene `paymentId`): «Se devuelve la plata a
+la tarjeta del comprador por Mercado Pago» y el botón «Sí, devolver $ …»; con transferencia: «Devolvé la plata por
+transferencia desde tu banco; acá queda registrado» y «Sí, ya la devolví». Cada vez que se abre se genera una
+`Idempotency-Key` (UUID) que se repite en sus reintentos (botón o «Reintentar»); el API además usa con Mercado Pago una
+clave derivada del pedido, así que nunca devuelve dos veces. Los errores se muestran dentro de la confirmación
+(`refundErrorMessage` en `commerce/paid-orders.ts`: si Mercado Pago falló dice que no se devolvió nada). Al terminar se
+recarga el panel: el pedido pasa a «Pedidos devueltos» (`GET /admin/orders?status=refunded`, badge «Devuelto», cómo se
+devolvió y el motivo) y las tarjetas «Ventas cobradas», «Pedidos pagados» y «Unidades vendidas» bajan, porque el API los
+resta de `/admin/metrics`. El comprador ve «Devuelto» en «Mis pedidos» (`statusLabel`, `order-progress.ts`). La vista y los
+textos van en el chunk diferido del panel; en el bundle inicial sólo entran la llamada (`refundOrder` en
+`commerce.service.ts`) y la etiqueta, menos de 1 kB (495,4 kB de 500).
+
 ## Una sola página con scroll
 
 Es **single page con anclas** (`#inicio`, `#catalogo`, `#sobre-nosotros`, `#contacto`), no rutas. El tráfico llega
