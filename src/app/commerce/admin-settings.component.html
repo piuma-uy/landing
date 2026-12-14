@@ -7,7 +7,178 @@
   <p role="status">Cargando configuración…</p>
 }
 
-<!-- Las cuatro secciones se pliegan (T66): abierta sólo la primera con datos incompletos -->
+<!-- Campaña de descuento (T131): sólo con un API que la tiene -->
+@if (shop.settings()?.campaign && campaign.draft(); as f) {
+  <details
+    class="panel settings-section fold"
+    [open]="folds().campaign"
+    (toggle)="onFoldToggle('campaign', $event)"
+  >
+    <summary>
+      <ng-container
+        *ngTemplateOutlet="
+          foldHead;
+          context: {
+            id: 'campaign',
+            title: 'Campaña',
+            about:
+              'Un descuento en toda la tienda, por ejemplo 15% OFF, con fecha de inicio y de fin si querés.',
+          }
+        "
+      />
+    </summary>
+    <form
+      novalidate
+      aria-labelledby="campaign-title"
+      (ngSubmit)="save('campaign')"
+    >
+      <p class="campaign-state" [attr.data-state]="campaignStatus(f).state">
+        <strong>{{ campaignStatus(f).label }}</strong>
+        @if (campaignStatus(f).detail; as d) {
+          <span class="muted"> · {{ d }}</span>
+        }
+      </p>
+      <div class="field">
+        <label class="switch" [for]="fieldId('campaign', 'enabled')">
+          <input
+            type="checkbox"
+            role="switch"
+            name="enabled"
+            [id]="fieldId('campaign', 'enabled')"
+            [(ngModel)]="f.enabled"
+            [attr.aria-describedby]="describedBy('campaign', 'enabled', true)"
+          />
+          Campaña activa
+        </label>
+        <p class="hint" [id]="fieldId('campaign', 'enabled') + '-help'">
+          Activa, todos los productos se venden con el descuento: la tienda
+          muestra el precio de antes tachado y el checkout cobra el precio con
+          descuento. Apagada, vuelven los precios de siempre.
+        </p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label [for]="fieldId('campaign', 'percent')">Descuento</label>
+          <div class="suffixed">
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="90"
+              step="1"
+              name="percent"
+              [id]="fieldId('campaign', 'percent')"
+              [(ngModel)]="f.percent"
+              (blur)="touch('campaign', 'percent', $any($event.target).value)"
+              [attr.aria-invalid]="!!problem('campaign', 'percent')"
+              [attr.aria-describedby]="describedBy('campaign', 'percent', true)"
+            />
+            <span aria-hidden="true">%</span>
+          </div>
+          <p
+            class="hint campaign-preview"
+            [id]="fieldId('campaign', 'percent') + '-help'"
+          >
+            {{ preview(f.percent) }}
+          </p>
+          @if (problem("campaign", "percent"); as m) {
+            <p
+              class="field-error"
+              [id]="fieldId('campaign', 'percent') + '-error'"
+            >
+              {{ m }}
+            </p>
+          }
+        </div>
+        <div class="field">
+          <label [for]="fieldId('campaign', 'label')">Texto del cartel</label>
+          <input
+            name="label"
+            maxlength="60"
+            autocomplete="off"
+            [placeholder]="suggestedLabel(f.percent)"
+            [id]="fieldId('campaign', 'label')"
+            [(ngModel)]="f.label"
+            (blur)="touch('campaign', 'label', $any($event.target).value)"
+            [attr.aria-invalid]="!!problem('campaign', 'label')"
+            [attr.aria-describedby]="describedBy('campaign', 'label', true)"
+          />
+          <p class="hint" [id]="fieldId('campaign', 'label') + '-help'">
+            Se ve en una franja arriba de la tienda. Vacío, dice «{{
+              suggestedLabel(f.percent)
+            }}».
+          </p>
+          @if (problem("campaign", "label"); as m) {
+            <p
+              class="field-error"
+              [id]="fieldId('campaign', 'label') + '-error'"
+            >
+              {{ m }}
+            </p>
+          }
+        </div>
+        <div class="field">
+          <label [for]="fieldId('campaign', 'startsAt')">Empieza</label>
+          <input
+            type="datetime-local"
+            name="startsAt"
+            [id]="fieldId('campaign', 'startsAt')"
+            [(ngModel)]="f.startsAt"
+            (blur)="touch('campaign', 'startsAt', $any($event.target).value)"
+            [attr.aria-invalid]="!!problem('campaign', 'startsAt')"
+            [attr.aria-describedby]="describedBy('campaign', 'startsAt', true)"
+          />
+          <p class="hint" [id]="fieldId('campaign', 'startsAt') + '-help'">
+            Opcional, hora de Uruguay. Vacío, empieza al guardar.
+          </p>
+          @if (problem("campaign", "startsAt"); as m) {
+            <p
+              class="field-error"
+              [id]="fieldId('campaign', 'startsAt') + '-error'"
+            >
+              {{ m }}
+            </p>
+          }
+        </div>
+        <div class="field">
+          <label [for]="fieldId('campaign', 'endsAt')">Termina</label>
+          <input
+            type="datetime-local"
+            name="endsAt"
+            [id]="fieldId('campaign', 'endsAt')"
+            [(ngModel)]="f.endsAt"
+            (blur)="touch('campaign', 'endsAt', $any($event.target).value)"
+            [attr.aria-invalid]="!!problem('campaign', 'endsAt')"
+            [attr.aria-describedby]="describedBy('campaign', 'endsAt', true)"
+          />
+          <p class="hint" [id]="fieldId('campaign', 'endsAt') + '-help'">
+            Opcional, hora de Uruguay. Vacío, sigue hasta que la apagues.
+          </p>
+          @if (problem("campaign", "endsAt"); as m) {
+            <p
+              class="field-error"
+              [id]="fieldId('campaign', 'endsAt') + '-error'"
+            >
+              {{ m }}
+            </p>
+          }
+        </div>
+      </div>
+      <p class="hint">
+        Los pedidos ya hechos no cambian. Si alguien está pagando cuando la
+        campaña termina, la tienda le muestra el precio nuevo antes de cobrar.
+      </p>
+      <ng-container
+        *ngTemplateOutlet="
+          actions;
+          context: { id: 'campaign', label: 'Guardar campaña' }
+        "
+      />
+    </form>
+  </details>
+}
+
+<!-- Las secciones se pliegan (T66): abierta sólo la primera con datos incompletos -->
 @if (pay.draft(); as f) {
   <details
     class="panel settings-section fold"

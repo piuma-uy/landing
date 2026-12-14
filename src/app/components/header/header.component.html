@@ -3,6 +3,9 @@
   [class.header--scrolled]="scrolled()"
   [class.header--commerce]="shop.enabled"
 >
+  @if (campaignText(); as text) {
+    <p class="campaign-strip">{{ text }}</p>
+  }
   <div class="header__inner container">
     <a
       href="#inicio"

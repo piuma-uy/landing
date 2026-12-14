@@ -714,7 +714,8 @@
                 required
                 maxlength="100" /></label
             ><label
-              >Precio UYU<input
+              >{{ shop.campaign() ? "Precio de lista UYU" : "Precio UYU"
+              }}<input
                 name="price"
                 type="number"
                 [(ngModel)]="price"
@@ -804,7 +805,20 @@
                           {{ p.size }} · {{ p.color }}<small>{{ p.sku }}</small>
                         </td>
                         <td data-label="Precio">
-                          {{ shop.money(p.priceMinor, p.currency) }}
+                          @if (p.campaignPriceMinor !== undefined) {
+                            <!-- T131: la lista que se edita y lo que cobra la tienda con la campaña. -->
+                            <span class="list-price"
+                              >Lista {{ shop.money(p.priceMinor, p.currency) }}</span
+                            >
+                            <strong class="campaign-price"
+                              >Campaña
+                              {{
+                                shop.money(p.campaignPriceMinor, p.currency)
+                              }}</strong
+                            >
+                          } @else {
+                            {{ shop.money(p.priceMinor, p.currency) }}
+                          }
                         </td>
                         <td data-label="Stock">{{ p.stock }}</td>
                         <td data-label="Estado">

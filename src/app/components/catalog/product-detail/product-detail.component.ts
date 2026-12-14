@@ -30,6 +30,7 @@ import {
   sizeSoldOut,
   stockLabel,
 } from "../../../core/product-info";
+import { discountBadge } from "../../../commerce/campaign";
 
 @Component({
   selector: "app-product-detail",
@@ -165,6 +166,27 @@ export class ProductDetailComponent {
         : this.variant().price,
     ),
   );
+
+  /** Campaign (T131): the list price of the chosen size and color, struck through; "" without one. */
+  readonly formattedListPrice = computed(() => {
+    const list = this.shop.selling()
+      ? this.variant().listPriceByColor?.[this.activeColor()]
+      : undefined;
+    return list
+      ? new Intl.NumberFormat("es-UY", {
+          style: "currency",
+          currency: this.type().currency,
+          maximumFractionDigits: 0,
+        }).format(list / 100)
+      : "";
+  });
+  /** "−15%" next to a discounted price. */
+  readonly badge = computed(() => {
+    const campaign = this.shop.campaign();
+    return campaign && this.formattedListPrice()
+      ? discountBadge(campaign.percent)
+      : "";
+  });
 
   readonly whatsappLink = computed(() =>
     this.whatsapp.variantLink(

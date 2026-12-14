@@ -12,6 +12,8 @@ import { MAX_UNITS } from "../cart";
 import { WhatsappService } from "../../services/whatsapp.service";
 import { WhatsappIconComponent } from "../../shared/whatsapp-icon/whatsapp-icon.component";
 import { orderProgress } from "../order-progress";
+import { savingsOf } from "../campaign";
+
 import { PHOTO_SIZES, photoSrcset } from "../../core/photos";
 
 /**
@@ -37,7 +39,17 @@ import { PHOTO_SIZES, photoSrcset } from "../../core/photos";
           <div>
             <h3>{{ p.name }}</h3>
             <p class="muted">{{ p.size }} · {{ p.color }}</p>
-            @if (line.quantity > 1) {
+            @if (p.listPriceMinor) {
+              <!-- Campaña (T131): el unitario de lista tachado y el que se cobra. -->
+              <p class="muted small unit-price">
+                <s
+                  ><span class="sr-only">Antes </span
+                  >{{ shop.money(p.listPriceMinor, p.currency) }}</s
+                >
+                <span class="sr-only">, ahora </span>
+                {{ shop.money(p.priceMinor, p.currency) }} c/u
+              </p>
+            } @else if (line.quantity > 1) {
               <p class="muted small">
                 {{ shop.money(p.priceMinor, p.currency) }} c/u
               </p>
@@ -238,6 +250,10 @@ export class OrderProgressComponent {
         </li>
       }
     </ul>
+    @if (saved(); as s) {
+      <!-- T131: comprado con la campaña; los precios de arriba ya son los cobrados. -->
+      <p class="saved">{{ s }}</p>
+    }
   `,
   styles: `
     ul {
@@ -268,6 +284,11 @@ export class OrderProgressComponent {
     strong {
       white-space: nowrap;
     }
+    .saved {
+      margin: -0.5rem 0 1rem;
+      font-size: 0.85rem;
+      color: var(--color-primary-dark);
+    }
   `,
 })
 export class OrderLinesComponent {
@@ -275,6 +296,14 @@ export class OrderLinesComponent {
   readonly thumb = PHOTO_SIZES.thumb;
   readonly shop = inject(CommerceService);
   readonly order = input.required<Order>();
+  /** "Ahorraste $ 585 con 15% OFF" for an order priced with a campaign (T131). */
+  readonly saved = computed(() => {
+    const o = this.order();
+    const minor = savingsOf(o.items);
+    return o.campaign && minor > 0
+      ? `Ahorraste ${this.shop.money(minor, o.currency)} con ${o.campaign.percent}% OFF`
+      : "";
+  });
   /** Foto de un SKU que sigue en el catálogo. */
   imageOf(sku: string) {
     return this.shop.products()?.find((p) => p.sku === sku)?.image;

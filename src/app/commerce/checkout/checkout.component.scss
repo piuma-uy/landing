@@ -370,6 +370,12 @@ app-cart-lines {
     font-weight: 600;
   }
 }
+// Campaña (T131): lo que ahorra con el descuento, en el color de la marca.
+.totals .savings {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
 .totals__note {
   margin: 0.4rem 0 0;
   font-size: 0.8rem;

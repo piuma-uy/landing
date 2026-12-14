@@ -83,6 +83,7 @@ import {
   otpauthUrl,
   totpCode,
 } from "./mfa";
+import type { AppliedCampaign, PublicCampaign } from "./campaign";
 import {
   SettingsHistoryEntry,
   SettingsHistoryPage,
@@ -107,6 +108,10 @@ import {
   retryable,
   shownMessage,
 } from "./errors";
+/** POST /orders: the total is not the one the buyer confirmed (T131); nothing was reserved. */
+const PRICE_CHANGED = "PRICE_CHANGED";
+export const PRICES_CHANGED_MESSAGE =
+  "Los precios cambiaron mientras confirmabas (por ejemplo, terminó una promoción). Revisá el total nuevo y confirmá de nuevo.";
 const SESSION_EXPIRED =
   "Tu sesión terminó. Ingresá de nuevo para seguir con tu compra.";
 const apiError = (f: Failure) => new ApiError(f.message, f.status, f.code);
@@ -146,7 +151,13 @@ export interface Product {
   color: string;
   description: string;
   image: string;
+  /** Public catalog: the price charged now (after the campaign discount, T131). Admin: the list
+   * price the panel edits. */
   priceMinor: number;
+  /** Public catalog, while a campaign discounts it: the list price (shown struck through). */
+  listPriceMinor?: number;
+  /** Admin, while a campaign runs: what the shop charges for this list price (read-only). */
+  campaignPriceMinor?: number;
   stock: number;
   active: boolean;
   currency: string;
@@ -161,12 +172,9 @@ export interface Order {
   userId: string;
   contact?: { name: string; email: string; phone: string };
   fulfillment?: string;
-  items: (Line & {
-    name: string;
-    priceMinor: number;
-    size: string;
-    color: string;
-  })[];
+  items: PricedLine[];
+  /** The campaign discount the order was priced with (T131). */
+  campaign?: AppliedCampaign;
   /** Absent on orders created before shipping existed (pickup, no charge). */
   subtotalMinor?: number;
   shipping?: ShippingQuote;
@@ -218,14 +226,22 @@ export interface WithdrawalRequest {
   reason: string | null;
   createdAt: string;
 }
+/** A priced line of a quote or an order: priceMinor is the unit price charged; listPriceMinor
+ * and unitPriceMinor come from an API with campaigns (T131). */
+export type PricedLine = Line & {
+  name: string;
+  priceMinor: number;
+  size: string;
+  color: string;
+  listPriceMinor?: number;
+  unitPriceMinor?: number;
+};
 export interface Quote {
-  items: (Line & {
-    name: string;
-    priceMinor: number;
-    size: string;
-    color: string;
-  })[];
+  items: PricedLine[];
   subtotalMinor: number;
+  /** T131: list minus charged over every line ("Ahorrás $ X"). */
+  savingsMinor?: number;
+  campaign?: AppliedCampaign | null;
   /** null only when the quote was asked without a fulfillment choice. */
   shipping: ShippingQuote | null;
   totalMinor: number;
@@ -289,6 +305,8 @@ export class CommerceService {
   /** GET /profile (T71): the buyer's saved celular (E.164) that the checkout starts with. */
   readonly profile = signal<Profile | null>(null);
   readonly products = signal<Product[] | null>(null);
+  /** The campaign discount running now, from GET /products (T131); null without one. */
+  readonly campaign = signal<PublicCampaign | null>(null);
   readonly cart = signal<Line[]>([]);
   readonly orders = signal<Order[]>([]);
   readonly adminProducts = signal<Product[]>([]);
@@ -491,13 +509,22 @@ export class CommerceService {
   private readonly attempts = new CheckoutAttempts(sessionStorage, () =>
     crypto.randomUUID(),
   );
-  private async pages<T>(path: string): Promise<T[]> {
+  /** Every page of a list; `page` sees each one (GET /products also says the campaign, T131). */
+  private async pages<T>(
+    path: string,
+    page?: (p: { campaign?: PublicCampaign | null }) => void,
+  ): Promise<T[]> {
     const rows: T[] = [];
     let cursor: string | undefined;
     do {
-      const p: { items: T[]; nextCursor?: string } = await this.request(
+      const p: {
+        items: T[];
+        nextCursor?: string;
+        campaign?: PublicCampaign | null;
+      } = await this.request(
         path + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
       );
+      page?.(p);
       rows.push(...p.items);
       cursor = p.nextCursor;
     } while (cursor);
@@ -736,11 +763,19 @@ export class CommerceService {
   }
   async reloadProducts() {
     try {
-      this.products.set(await this.pages<Product>("/products"));
+      // Every page says the campaign in force (T131); the last one read is the freshest.
+      let campaign: PublicCampaign | null = null;
+      this.products.set(
+        await this.pages<Product>("/products", (p) => {
+          campaign = p.campaign ?? null;
+        }),
+      );
+      this.campaign.set(campaign);
       this.offline.set(false);
     } catch (e) {
       this.offline.set(e instanceof ApiError && retryable(e.status, e.code));
       this.products.set([]);
+      this.campaign.set(null);
       throw e;
     }
   }
@@ -965,6 +1000,18 @@ export class CommerceService {
     this.quote.set(await this.priceChoice(await this.loadShippingOptions()));
     throw new Error(SHIPPING_CHANGED);
   }
+  /** The order's total is not the one on screen (T131): catalog and quote again, then say so. */
+  private async pricesChanged(e: unknown) {
+    if (!(e instanceof ApiError) || e.code !== PRICE_CHANGED) return;
+    this.quote.set(null);
+    await this.reloadProducts();
+    this.quote.set(
+      await this.priceChoice(
+        this.shippingOptions() ?? (await this.loadShippingOptions()),
+      ),
+    );
+    throw new ApiError(PRICES_CHANGED_MESSAGE, e.status, e.code);
+  }
   async checkout(phone: string, address: Address) {
     await this.run(async () => {
       if (!this.user())
@@ -980,6 +1027,12 @@ export class CommerceService {
       if (mismatch) throw new Error(mismatch);
       const payload = {
         items: this.cart(),
+        // The total on screen (T131): if the API's is another (a campaign ended or started, a
+        // price changed), it answers 409 PRICE_CHANGED without reserving and we price again.
+        // Only to an API that knows it (its quotes say savingsMinor): an older one refuses it.
+        ...(this.quote()!.savingsMinor !== undefined
+          ? { expectedTotalMinor: this.quote()!.totalMinor }
+          : {}),
         paymentMethod: paymentMethodFor(
           this.payWith(),
           this.transferEnabled(),
@@ -1011,6 +1064,7 @@ export class CommerceService {
           this.payWith.set(payWithDefault(methods));
         }
         await this.shippingChanged(e);
+        await this.pricesChanged(e);
         // Reservation limits reserve nothing: say how to continue (pay, wait or buy fewer).
         const limit =
           e instanceof ApiError && checkoutLimitMessage(e.code, e.message);
@@ -1354,6 +1408,11 @@ export class CommerceService {
         if (!r.conflict) {
           this.settings.set(r.settings);
           result = { ok: true, message: SECTION_SAVED[id] };
+          // The campaign moves every price (T131): the panel's products and the shop's, now.
+          if (id === "campaign") {
+            this.adminProducts.set(await this.pages<Product>("/admin/products"));
+            await this.reloadProducts();
+          }
           break;
         }
         const fresh = r.settings;
@@ -1375,7 +1434,15 @@ export class CommerceService {
   }
   async saveProduct(product: Product) {
     await this.run(async () => {
-      const { sku, currency, version, ...fields } = product;
+      // campaignPriceMinor (T131) is read-only: never sent back.
+      const {
+        sku,
+        currency,
+        version,
+        campaignPriceMinor: _c,
+        listPriceMinor: _l,
+        ...fields
+      } = product;
       await this.request("/admin/products/" + encodeURIComponent(sku), "PUT", {
         ...fields,
         expectedVersion: version,

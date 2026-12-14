@@ -69,6 +69,12 @@ node scripts/validate-jsonld.mjs dist/piuma-landing/browser /tmp/sdv   # sale co
   motores de IA lo repetirían. El validador marca `offers` como requerido para los resultados de comerciante: es lo
   esperado hasta B5. Con el catálogo real cargado (precios de `catalog.json` iguales a los del API), compilar con
   `SEO_OFFERS=1`.
+- **Campañas de descuento (T131)**: el precio con descuento existe sólo en el API (`GET /products`) y cambia al prender,
+  apagar o terminar la campaña sin un deploy del front. El HTML prerenderizado es estático, así que **no lleva precios**:
+  el workflow `Deploy` compila sin `SEO_OFFERS` (ni el JSON-LD ni el texto ni `llms.txt` tienen precio) y la tienda
+  conectada muestra los precios sólo cuando responde el API. Con `SEO_OFFERS=1` los `Offer` saldrían de `catalog.json`
+  (precio de lista): no compilar así mientras haya o pueda haber una campaña, porque Google compararía un precio que no es
+  el que se cobra.
 - **`FAQPage` en `/envios/`**: las mismas secciones de la página, como pregunta y respuesta. Google ya no muestra FAQ
   enriquecidas a tiendas, pero es el formato que mejor citan los motores de IA.
 

@@ -1,4 +1,5 @@
 // Bank transfer and shop settings (T23 contract). Framework-free so node --test can load it.
+import type { CampaignSettings } from "./campaign";
 import { deadline } from "./orders";
 import {
   shippingSummary,
@@ -61,6 +62,8 @@ export interface Settings {
   contact: { whatsappNumber: string | null };
   notifications: { whatsappEnabled: boolean; shopEmail: string | null };
   shipping: ShippingSettings;
+  /** Campaign discount on every product (T131); absent from an API without it. */
+  campaign?: CampaignSettings;
   version: number;
   updatedAt: string | null;
   updatedBy: string | null;
@@ -216,6 +219,18 @@ export function settingsInput(s: Settings) {
       shopEmail: text(s.notifications.shopEmail),
     },
     ...(s.shipping ? { shipping: s.shipping } : {}),
+    // Without it (an API before T131 sends none) the API keeps the saved one.
+    ...(s.campaign
+      ? {
+          campaign: {
+            enabled: s.campaign.enabled,
+            percent: s.campaign.percent,
+            label: s.campaign.label.trim(),
+            startsAt: s.campaign.startsAt ?? null,
+            endsAt: s.campaign.endsAt ?? null,
+          },
+        }
+      : {}),
     expectedVersion: s.version,
   };
 }

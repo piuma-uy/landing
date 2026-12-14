@@ -10,8 +10,19 @@ import {
   type ShippingZone,
 } from "./shipping";
 import type { Settings } from "./transfer";
+import {
+  LABEL_MAX,
+  PERCENT_MAX,
+  PERCENT_MIN,
+  campaignState,
+  fromLocalInput,
+  STATE_LABELS,
+  suggestedLabel,
+  toLocalInput,
+} from "./campaign-panel";
+import type { CampaignSettings } from "./campaign";
 
-export type SectionId = "pay" | "contact" | "shipping" | "limits";
+export type SectionId = "pay" | "contact" | "shipping" | "limits" | "campaign";
 /** Field → what to fix, in the words Piuma reads under the field. */
 export type Problems = Record<string, string>;
 
@@ -62,11 +73,20 @@ export interface LimitsForm {
   maxUnitsUser?: number | null;
   maxUnitsSku?: number | null;
 }
+/** Campaign discount (T131): dates as typed in `datetime-local`, Montevideo time; "" = no limit. */
+export interface CampaignForm {
+  enabled: boolean;
+  percent: number | null;
+  label: string;
+  startsAt: string;
+  endsAt: string;
+}
 export interface Forms {
   pay: PayForm;
   contact: ContactForm;
   shipping: ShippingForm;
   limits: LimitsForm;
+  campaign: CampaignForm;
 }
 
 /** The API defaults (piuma-backend src/settings.ts), offered as "Recomendado". */
@@ -136,6 +156,16 @@ const cost = (z: Pick<ShippingZone, "pricing" | "priceMinor">): ZoneCost =>
 export function sectionForm<K extends SectionId>(id: K, s: Settings): Forms[K];
 export function sectionForm(id: SectionId, s: Settings) {
   switch (id) {
+    case "campaign": {
+      const c = s.campaign ?? { enabled: false, percent: 15, label: "" };
+      return {
+        enabled: c.enabled,
+        percent: c.percent,
+        label: c.label,
+        startsAt: toLocalInput(c.startsAt),
+        endsAt: toLocalInput(c.endsAt),
+      };
+    }
     case "pay": {
       const i = s.transfer.instructions;
       return {
@@ -201,6 +231,21 @@ export function applySection<K extends SectionId>(
   s: Settings,
 ): Settings {
   const next = structuredClone(s);
+  if (id === "campaign") {
+    const f = form as CampaignForm;
+    const percent = Number(f.percent);
+    const startsAt = fromLocalInput(f.startsAt);
+    const endsAt = fromLocalInput(f.endsAt);
+    next.campaign = {
+      enabled: f.enabled,
+      percent,
+      // An empty text gets the suggested one: "15% OFF en toda la tienda".
+      label: f.label.trim() || suggestedLabel(percent),
+      ...(startsAt ? { startsAt } : {}),
+      ...(endsAt ? { endsAt } : {}),
+    } satisfies CampaignSettings;
+    return next;
+  }
   if (id === "pay") {
     const f = form as PayForm;
     next.transfer.enabled = f.enabled;
@@ -283,6 +328,28 @@ export function sectionProblems<K extends SectionId>(
   saved: Settings,
 ): Problems {
   const p: Problems = {};
+  if (id === "campaign") {
+    const f = form as CampaignForm;
+    const percent = between(
+      f.percent,
+      PERCENT_MIN,
+      PERCENT_MAX,
+      `Entre ${PERCENT_MIN} y ${PERCENT_MAX} %.`,
+    );
+    if (percent) p["percent"] = percent;
+    if (f.label.trim().length > LABEL_MAX)
+      p["label"] = `Hasta ${LABEL_MAX} letras: se ve en una línea arriba de la tienda.`;
+    else if (/[\u0000-\u001f\u007f]/.test(f.label))
+      p["label"] = "Escribilo en una sola línea.";
+    for (const k of ["startsAt", "endsAt"] as const)
+      if (f[k].trim() && !fromLocalInput(f[k]))
+        p[k] = "Revisá la fecha y la hora.";
+    const start = fromLocalInput(f.startsAt);
+    const end = fromLocalInput(f.endsAt);
+    if (start && end && Date.parse(end) <= Date.parse(start))
+      p["endsAt"] ??= "Tiene que terminar después de empezar.";
+    return p;
+  }
   if (id === "pay") {
     const f = form as PayForm;
     if (!/^[0-9A-Za-z ./-]*$/.test(f.accountNumber.trim()))
@@ -405,6 +472,7 @@ export const emptyZone = (): ZoneForm => ({
 });
 
 export const SECTION_SAVED: Record<SectionId, string> = {
+  campaign: "Listo, guardamos la campaña.",
   pay: "Listo, guardamos cómo te pagan.",
   contact: "Listo, guardamos tu WhatsApp y tu mail.",
   shipping: "Listo, guardamos los envíos y el retiro.",
@@ -432,6 +500,7 @@ export const SECTIONS: readonly SectionId[] = [
   "contact",
   "shipping",
   "limits",
+  "campaign",
 ];
 
 /**
@@ -439,6 +508,8 @@ export const SECTIONS: readonly SectionId[] = [
  * and a mail, or anything the section could not be saved with as it is.
  */
 export function sectionIncomplete(id: SectionId, s: Settings) {
+  // A campaign is a choice, never missing data.
+  if (id === "campaign") return false;
   if (id === "pay") {
     // Off is a choice; missing bank details are not. The WhatsApp is said in its own section.
     const f = { ...sectionForm("pay", s), enabled: true };
@@ -483,6 +554,13 @@ export function sectionStatus(
   money: (minor: number) => string,
 ) {
   const parts: string[] = [];
+  if (id === "campaign") {
+    const f = form as CampaignForm;
+    const state = campaignForm(f);
+    parts.push(STATE_LABELS[campaignState(state, Date.now())]);
+    if (f.enabled) parts.push(`${f.percent}% OFF`);
+    return parts.join(" · ");
+  }
   if (id === "pay") {
     const f = form as PayForm;
     const missing = [f.bank, f.accountType, f.accountNumber, f.holder].some(
@@ -538,4 +616,13 @@ export function sectionStatus(
     );
   }
   return parts.filter(Boolean).join(" · ");
+}
+
+/** The window of a campaign form as the API would store it (for its status). */
+export function campaignForm(f: CampaignForm) {
+  return {
+    enabled: f.enabled,
+    startsAt: fromLocalInput(f.startsAt) ?? undefined,
+    endsAt: fromLocalInput(f.endsAt) ?? undefined,
+  };
 }

@@ -335,3 +335,35 @@ legend {
   white-space: nowrap;
   border: 0;
 }
+
+// Campaña de descuento (T131): el precio de lista tachado y la etiqueta "−15%" de tarjetas y ficha.
+.price-list {
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+}
+.badge-off {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.detail__price {
+  .price-list {
+    font-size: 0.5em;
+    vertical-align: middle;
+  }
+  .badge-off {
+    vertical-align: middle;
+  }
+}
+html.has-campaign {
+  --campaign-strip: 1.75rem;
+}

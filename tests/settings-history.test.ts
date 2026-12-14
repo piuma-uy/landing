@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import {
   bankChange,
   changedBy,
+  needsOlder,
+  type SettingsHistoryEntry,
+} from "../src/app/commerce/settings-history.ts";
+import {
   historyItem,
   listJoin,
   when,
   maskAccount,
-  needsOlder,
-  type SettingsHistoryEntry,
-} from "../src/app/commerce/settings-history.ts";
+} from "../src/app/commerce/settings-history-items.ts";
 
 const NOW = Date.parse("2026-10-23T15:00:00.000Z");
 const DAY = 86_400_000;

@@ -26,8 +26,13 @@ export interface Variant {
   productSize: string;
   /** Colores disponibles en esta medida. */
   colors: string[];
-  /** Precio en la moneda de ProductType.currency. */
+  /** Precio en la moneda de ProductType.currency (con la tienda conectada, el que se cobra). */
   price: number;
+  /**
+   * Campaña de descuento (T131): precio de lista (en unidades menores, por color) de los colores
+   * que el API muestra con descuento. Ausente sin campaña o sin API.
+   */
+  listPriceByColor?: Record<string, number>;
   /** Peso en gramos. Sólo lo informa la marca para los acolchados. */
   weightGrams?: number;
 }

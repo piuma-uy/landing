@@ -37,7 +37,10 @@
 
   // --- Layout -------------------------------------------------
   --container-max: 1200px;
-  --header-height: 68px;
+  --header-bar: 68px;
+  // Franja de la campaña de descuento (T131): 0 sin campaña; html.has-campaign la muestra.
+  --campaign-strip: 0px;
+  --header-height: calc(var(--header-bar) + var(--campaign-strip));
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 20px;
