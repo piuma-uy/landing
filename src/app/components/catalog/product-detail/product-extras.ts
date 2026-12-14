@@ -28,7 +28,14 @@ import { ProductType } from "../../../models/catalog.model";
     >
       <div class="buy-bar__text">
         <span class="buy-bar__name">{{ choice() }}</span>
-        <strong class="buy-bar__price">{{ price() }}</strong>
+        <strong class="buy-bar__price"
+          >@if (listPrice()) {
+            <s class="price-list"
+              ><span class="sr-only">Antes </span>{{ listPrice() }}</s
+            ><span class="sr-only">, ahora</span>
+          }
+          {{ price() }}</strong
+        >
       </div>
       <button
         type="button"
@@ -49,6 +56,8 @@ export class BuyBarComponent {
   /** "Queen · Blanco". */
   readonly choice = input.required<string>();
   readonly price = input.required<string>();
+  /** Campaign (T131): the list price, struck through; "" without one. */
+  readonly listPrice = input("");
   readonly soldOut = input.required<boolean>();
   readonly disabled = input.required<boolean>();
   readonly add = output<void>();

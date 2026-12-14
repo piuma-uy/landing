@@ -85,6 +85,16 @@ export class CheckoutComponent {
   readonly total = computed(() =>
     this.shop.money(this.shop.quote()?.totalMinor ?? this.shop.subtotal()),
   );
+  /** "Ahorrás $ X" with a campaign (T131): the quote's, or the catalog's before it. */
+  readonly savings = computed(() => {
+    const q = this.shop.quote();
+    const minor = q
+      ? (q.savingsMinor ?? 0)
+      : this.shop.cartRows().reduce((n, { product: p, quantity }) =>
+          n + (p?.listPriceMinor ? (p.listPriceMinor - p.priceMinor) * quantity : 0),
+        0);
+    return minor > 0 ? this.shop.money(minor, q?.currency) : "";
+  });
   readonly thumbs = computed(() =>
     this.shop
       .cartRows()

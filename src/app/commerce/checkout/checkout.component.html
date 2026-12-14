@@ -235,6 +235,12 @@
               <dt>Productos</dt>
               <dd>{{ shop.money(q.subtotalMinor, q.currency) }}</dd>
             </div>
+            @if (savings(); as saved) {
+              <div class="savings">
+                <dt>Ahorrás</dt>
+                <dd>{{ saved }}</dd>
+              </div>
+            }
             @if (q.shipping || shop.delivering()) {
               <div>
                 <dt>{{ shop.delivering() ? "Envío" : "Retiro" }}</dt>
@@ -250,6 +256,12 @@
               <dt>Subtotal</dt>
               <dd>{{ total() }}</dd>
             </div>
+            @if (savings(); as saved) {
+              <div class="savings">
+                <dt>Ahorrás</dt>
+                <dd>{{ saved }}</dd>
+              </div>
+            }
             <p class="totals__note">El envío o retiro se elige en Entrega.</p>
           }
         </dl>

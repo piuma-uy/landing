@@ -143,6 +143,7 @@
 
 .category-card__media,
 .type-card__media {
+  position: relative;
   display: block;
   background-color: var(--color-secondary);
   aspect-ratio: 4 / 5;
@@ -221,4 +222,10 @@
   &:hover {
     color: var(--color-primary);
   }
+}
+
+.type-card__badge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
 }

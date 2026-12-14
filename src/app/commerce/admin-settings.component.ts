@@ -18,6 +18,7 @@ import {
   RECOMMENDED,
   SECTIONS,
   areaForm,
+  campaignForm,
   emptyZone,
   firstIncomplete,
   hoursLabel,
@@ -29,6 +30,7 @@ import {
   sectionStatus,
   whatsappNumber,
   zoneSummary,
+  type CampaignForm,
   type Forms,
   type LimitsForm,
   type SectionId,
@@ -36,7 +38,16 @@ import {
   type ZoneCost,
   type ZoneForm,
 } from "./settings-form";
-import { historyItem } from "./settings-history";
+import { historyItem } from "./settings-history-items";
+import { endsText } from "./campaign";
+import {
+  PREVIEW_LIST_MINOR,
+  STATE_LABELS,
+  campaignState,
+  previewMinor,
+  startsText,
+  suggestedLabel,
+} from "./campaign-panel";
 import { DEPARTMENTS } from "./shipping";
 import type { Settings } from "./transfer";
 
@@ -123,6 +134,12 @@ export class AdminSettingsComponent {
   readonly contact = this.section("contact");
   readonly shipping = this.section("shipping");
   readonly limits = this.section("limits");
+  readonly campaign = this.section("campaign");
+  /** "15% OFF en toda la tienda" for the percentage typed (15 while it is not a number). */
+  suggestedLabel(percent: number | null) {
+    const p = Number(percent);
+    return suggestedLabel(Number.isInteger(p) && p >= 1 && p <= 90 ? p : 15);
+  }
   /** Outcome of the last save of each section: saved, or why the form changed under Piuma. */
   readonly outcome = signal<
     Partial<Record<SectionId, { ok: boolean; message: string }>>
@@ -195,6 +212,7 @@ export class AdminSettingsComponent {
       contact: this.contact,
       shipping: this.shipping,
       limits: this.limits,
+      campaign: this.campaign,
     } as { [K in SectionId]: ReturnType<AdminSettingsComponent["section"]> };
   }
 
@@ -339,6 +357,30 @@ export class AdminSettingsComponent {
     this.openZones.set(open);
   }
 
+  /** "Un producto de $ 3.900 queda en $ 3.315": the API's rounding, for this percentage. */
+  preview(percent: number | null) {
+    const p = Number(percent);
+    if (!Number.isInteger(p) || p < 1 || p > 90) return "Entre 1 y 90 %.";
+    return `Un producto de ${this.shop.money(PREVIEW_LIST_MINOR)} queda en ${this.shop.money(previewMinor(PREVIEW_LIST_MINOR, p))}.`;
+  }
+  /** "En curso · hasta el 31/12", "Programada · empieza el 15/12 a las 00:00", "Terminada". */
+  campaignStatus(f: CampaignForm) {
+    const window = campaignForm(f);
+    const state = campaignState(window, Date.now());
+    const detail =
+      state === "running"
+        ? endsText(window.endsAt)
+        : state === "scheduled"
+          ? startsText(window.startsAt)
+          : "";
+    return {
+      state,
+      label:
+        STATE_LABELS[state] +
+        (this.dirty("campaign") ? " (al guardar)" : ""),
+      detail,
+    };
+  }
   /** "Son 2 días. Recomendado: 48 horas." under an hours field. */
   holdHint(hours: number | null, recommended: number, extra: string) {
     const now = hoursLabel(hours);

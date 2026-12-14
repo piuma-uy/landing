@@ -29,7 +29,24 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
-  min-height: var(--header-height);
+  min-height: var(--header-bar);
+}
+
+// Campaña de descuento (T131): una franja angosta arriba del encabezado, en una línea.
+.campaign-strip {
+  height: var(--campaign-strip);
+  margin: 0;
+  padding: 0 var(--space-sm);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: var(--campaign-strip);
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // El logo es vertical (pluma sobre el nombre), así que se limita por altura

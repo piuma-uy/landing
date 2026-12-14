@@ -60,6 +60,9 @@ export function adaptCatalog(
     variant.skuByColor![p.color] = p.sku;
     variant.priceByColor![p.color] = p.priceMinor;
     variant.stockByColor![p.color] = p.stock;
+    // T131: the API's list price while a campaign discounts it (shown struck through).
+    if (p.listPriceMinor !== undefined && p.listPriceMinor > p.priceMinor)
+      (variant.listPriceByColor ??= {})[p.color] = p.listPriceMinor;
     variant.price = Math.min(variant.price, p.priceMinor / 100);
   }
   return sortCatalogSizes([...categories.values()]);

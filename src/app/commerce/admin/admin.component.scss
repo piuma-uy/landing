@@ -146,3 +146,17 @@ h2 {
     flex: 1 1 100%;
   }
 }
+
+// Productos y stock con una campaña en curso (T131): precio de lista y el que cobra la tienda.
+.list-price,
+.campaign-price {
+  display: block;
+  white-space: nowrap;
+}
+.list-price {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.campaign-price {
+  color: var(--color-primary-dark);
+}

@@ -58,6 +58,9 @@
                       width="800"
                       height="1000"
                     />
+                    @if (badge() && listPriceFrom(type)) {
+                      <span class="badge-off type-card__badge">{{ badge() }}</span>
+                    }
                   </span>
                   <span class="type-card__body">
                     <span class="type-card__name">{{ type.name }}</span>
@@ -67,6 +70,13 @@
                     <span class="type-card__meta">{{ variantCountLabel(type) }}</span>
                     <span class="type-card__price">
                       <span class="type-card__price-label">Desde</span>
+                      @if (listPriceFrom(type); as list) {
+                        <!-- Campaña (T131): el precio de lista tachado y el que se cobra. -->
+                        <s class="price-list"
+                          ><span class="sr-only">Antes </span>{{ list }}</s
+                        >
+                        <span class="sr-only">, ahora </span>
+                      }
                       {{ formatPriceFrom(type) }}
                     </span>
                   </span>

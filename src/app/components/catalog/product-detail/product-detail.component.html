@@ -69,7 +69,19 @@
 
       <!-- Precio y disponibilidad arriba: lo primero que se busca, sin bajar hasta el final. -->
       <div class="detail__buy">
-        <p class="detail__price">{{ formattedPrice() }}</p>
+        <p class="detail__price">
+          @if (formattedListPrice(); as list) {
+            <!-- Campaña (T131): lista tachada, precio que se cobra y "−15%". -->
+            <s class="price-list"
+              ><span class="sr-only">Antes </span>{{ list }}</s
+            >
+            <span class="sr-only">, ahora </span>
+          }
+          {{ formattedPrice() }}
+          @if (badge(); as b) {
+            <span class="badge-off">{{ b }}</span>
+          }
+        </p>
         @if (shop.selling()) {
           <p class="detail__stock" [attr.data-tone]="stockInfo().tone">
             {{ stockInfo().text }}
@@ -188,6 +200,7 @@
         [product]="type().fullName"
         [choice]="variant().size + ' · ' + activeColor()"
         [price]="formattedPrice()"
+        [listPrice]="formattedListPrice()"
         [soldOut]="stock() < 1"
         [disabled]="shop.busy() || !sku()"
         (add)="add(sku()!)"

@@ -18,6 +18,8 @@ import { catalogPath, pageMeta, parseCatalogPath } from '../../core/catalog-seo'
 import { ProductDetailComponent } from './product-detail/product-detail.component';
 import { SizeGuideComponent } from './size-guide/size-guide.component';
 import { PHOTO_SIZES, photoSrcset } from '../../core/photos';
+import { CommerceService } from '../../commerce/commerce.service';
+import { discountBadge } from '../../commerce/campaign';
 
 /** `go` cuando el navegador registró el primer LCP; sin la API, cuando terminó de cargar. */
 function afterFirstLcp(go: () => void): void {
@@ -62,6 +64,12 @@ export class CatalogComponent {
   readonly photoSrcset = photoSrcset;
   readonly photoSizes = PHOTO_SIZES;
   private readonly catalogService = inject(CatalogService);
+  private readonly shop = inject(CommerceService);
+  /** "−15%" while the API reports a campaign (T131). */
+  readonly badge = computed(() => {
+    const campaign = this.shop.selling() ? this.shop.campaign() : null;
+    return campaign ? discountBadge(campaign.percent) : '';
+  });
   private readonly analytics = inject(AnalyticsService);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -217,6 +225,27 @@ export class CatalogComponent {
       currency: type.currency,
       maximumFractionDigits: 0,
     }).format(min);
+  }
+
+  /**
+   * With a campaign (T131): the list price of the option "Desde" shows, to strike through; null when
+   * that option is not discounted. The discounted price itself is the API's (variant.price).
+   */
+  listPriceFrom(type: ProductType): string | null {
+    let best: { price: number; list: number } | null = null;
+    for (const variant of type.variants)
+      for (const color of variant.colors) {
+        const price = variant.priceByColor?.[color];
+        if (price === undefined) continue;
+        const list = variant.listPriceByColor?.[color] ?? price;
+        if (!best || price < best.price) best = { price, list };
+      }
+    if (!best || best.list <= best.price) return null;
+    return new Intl.NumberFormat('es-UY', {
+      style: 'currency',
+      currency: type.currency,
+      maximumFractionDigits: 0,
+    }).format(best.list / 100);
   }
 
   variantCountLabel(type: ProductType): string {

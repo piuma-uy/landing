@@ -85,6 +85,36 @@ resta de `/admin/metrics`. El comprador ve «Devuelto» en «Mis pedidos» (`sta
 textos van en el chunk diferido del panel; en el bundle inicial sólo entran la llamada (`refundOrder` en
 `commerce.service.ts`) y la etiqueta, menos de 1 kB (495,4 kB de 500).
 
+## Campaña de descuento (T131)
+
+El API aplica la campaña (invariante 22 de `piuma-backend/docs/architecture.md`); la tienda sólo muestra lo que recibe y
+nunca calcula un precio que se cobra:
+
+- **Datos**: cada página de `GET /products` trae `campaign {percent, label, endsAt}` o `null` (`CommerceService.campaign`) y,
+  con la campaña vigente, cada producto trae `priceMinor` con descuento y `listPriceMinor` (lista). `catalog-adapter.ts` lo
+  pasa a `variant.listPriceByColor`.
+- **Tienda**: una franja arriba del encabezado fijo con el texto y el último día («15% OFF en toda la tienda · hasta el
+  31/12», `campaign.ts`); `html.has-campaign` suma su alto a `--header-height`, así cada página deja lugar para el
+  encabezado y la franja. Tarjetas («Desde» con el precio de lista tachado y «−15%» sobre la foto), ficha (lista tachada,
+  precio y «−15%», también en la barra fija del teléfono), líneas del carrito/checkout («~~$ 3.900~~ $ 3.315 c/u») y
+  «Ahorrás $ X» en los totales (`savingsMinor` de la cotización; antes de cotizar, la suma del catálogo). «Mis pedidos»
+  dice «Ahorraste $ X con 15% OFF» en los pedidos que la tuvieron.
+- **Checkout**: `POST /orders` manda `expectedTotalMinor` = el total de la cotización en pantalla. Si la campaña terminó (o
+  empezó, o cambió un precio) mientras el comprador confirmaba, el API responde 409 `PRICE_CHANGED` sin reservar: la tienda
+  recarga el catálogo, vuelve a cotizar y muestra «Los precios cambiaron mientras confirmabas…» con el total nuevo; el
+  siguiente «Confirmar» es otro intento (otra `Idempotency-Key`). Nunca se cobra un total distinto del que se mostró.
+- **Panel**: Configuración → «Campaña» (primera sección, plegada; sólo aparece con un API que tiene campañas): «Campaña
+  activa», porcentaje (1–90) con el ejemplo «Un producto de $ 3.900 queda en $ 3.315» (misma regla que el API, sólo como
+  ejemplo), texto del cartel (vacío = «15% OFF en toda la tienda») y comienzo/fin opcionales en hora de Uruguay
+  (`datetime-local`, se mandan con `-03:00`). Arriba dice «En curso», «Programada», «Terminada» o «Apagada». Se guarda con
+  el flujo de siempre (historial «cambiaste la campaña» con antes → ahora y el mail de aviso a la tienda). «Productos y
+  stock» muestra «Lista $ X» y «Campaña $ Y» mientras corre; el formulario edita el precio de lista.
+- **Prerender/SEO**: el HTML estático no tiene precios (sin `SEO_OFFERS`, ver [`seo.md`](seo.md)) y con el comercio
+  prendido la grilla espera a `GET /products`: ningún precio viejo se ve como precio final. Con el API caído se ve el
+  catálogo estático (precios de lista, compra por WhatsApp), como antes.
+- **Bundle**: los helpers del panel (`campaign-panel.ts`) y las frases del historial (`settings-history-items.ts`) van en el
+  chunk diferido del panel; el bundle inicial queda en 497,2 kB (presupuesto 500).
+
 ## Una sola página con scroll
 
 Es **single page con anclas** (`#inicio`, `#catalogo`, `#sobre-nosotros`, `#contacto`), no rutas. El tráfico llega

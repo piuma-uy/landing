@@ -287,3 +287,14 @@ textarea {
     padding-left: 0.8rem;
   }
 }
+
+// Campaña (T131): en qué estado queda y el ejemplo del descuento.
+.campaign-state {
+  margin: 0 0 var(--space-sm);
+  &[data-state="running"] strong {
+    color: var(--color-success);
+  }
+}
+.campaign-preview {
+  color: var(--color-text);
+}
