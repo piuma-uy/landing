@@ -113,7 +113,7 @@ nunca calcula un precio que se cobra:
   prendido la grilla espera a `GET /products`: ningún precio viejo se ve como precio final. Con el API caído se ve el
   catálogo estático (precios de lista, compra por WhatsApp), como antes.
 - **Bundle**: los helpers del panel (`campaign-panel.ts`) y las frases del historial (`settings-history-items.ts`) van en el
-  chunk diferido del panel; el bundle inicial queda en 497,2 kB (presupuesto 500).
+  chunk diferido del panel; el bundle inicial queda en 497,3 kB (presupuesto 500).
 
 ## Una sola página con scroll
 
