@@ -252,3 +252,18 @@ test("switching to transfer keeps one Idempotency-Key per order across retries",
     ],
   );
 });
+
+test("switching to transfer sends the total the buyer saw, when the API announced one (T132)", async () => {
+  const { api, calls } = cards();
+  // GET /orders/{id} said transferSwitch.totalMinor: it goes as the guard of the switch.
+  await api.switchToTransfer(id, 331500);
+  // An API before T132 announces nothing: the body stays as it was (it refuses extra fields).
+  await api.switchToTransfer("c".repeat(64));
+  assert.deepEqual(
+    calls.map((c) => c.body),
+    [
+      { paymentMethod: "transfer", expectedTotalMinor: 331500 },
+      { paymentMethod: "transfer" },
+    ],
+  );
+});
