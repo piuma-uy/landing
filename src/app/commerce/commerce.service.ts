@@ -1029,7 +1029,10 @@ export class CommerceService {
         items: this.cart(),
         // The total on screen (T131): if the API's is another (a campaign ended or started, a
         // price changed), it answers 409 PRICE_CHANGED without reserving and we price again.
-        expectedTotalMinor: this.quote()!.totalMinor,
+        // Only to an API that knows it (its quotes say savingsMinor): an older one refuses it.
+        ...(this.quote()!.savingsMinor !== undefined
+          ? { expectedTotalMinor: this.quote()!.totalMinor }
+          : {}),
         paymentMethod: paymentMethodFor(
           this.payWith(),
           this.transferEnabled(),
