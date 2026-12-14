@@ -22,7 +22,7 @@
             id: 'campaign',
             title: 'Campaña',
             about:
-              'Un descuento en toda la tienda, por ejemplo 15% OFF, con fecha de inicio y de fin si querés.',
+              'Un descuento en todos los productos, para todos los pagos o sólo por transferencia, con fecha de inicio y de fin si querés.',
           }
         "
       />
@@ -51,11 +51,39 @@
           Campaña activa
         </label>
         <p class="hint" [id]="fieldId('campaign', 'enabled') + '-help'">
-          Activa, todos los productos se venden con el descuento: la tienda
-          muestra el precio de antes tachado y el checkout cobra el precio con
-          descuento. Apagada, vuelven los precios de siempre.
+          Activa, el descuento vale para todos los productos y la tienda lo
+          avisa arriba, en cada producto y al pagar. Apagada, vuelven los
+          precios de siempre.
         </p>
       </div>
+      @if (f.appliesTo) {
+        <!-- T132: a quién se aplica; sólo con un API que distingue el medio de pago. -->
+        <fieldset class="choice scope">
+          <legend>Se aplica a</legend>
+          @for (s of scopes; track s.value) {
+            <label class="radio"
+              ><input
+                type="radio"
+                name="appliesTo"
+                [value]="s.value"
+                [checked]="f.appliesTo === s.value"
+                (change)="chooseScope(f, s.value)"
+              />
+              <span
+                >{{ s.label }}<small>{{ s.hint }}</small></span
+              ></label
+            >
+          }
+          @if (
+            f.appliesTo === "transfer" && !shop.settings()?.transfer?.enabled
+          ) {
+            <p class="field-error" role="status">
+              Hoy no aceptás transferencias: prendelas en «Cómo te pagan» o
+              nadie va a ver este descuento.
+            </p>
+          }
+        </fieldset>
+      }
       <div class="form-grid">
         <div class="field">
           <label [for]="fieldId('campaign', 'percent')">Descuento</label>
@@ -79,7 +107,7 @@
             class="hint campaign-preview"
             [id]="fieldId('campaign', 'percent') + '-help'"
           >
-            {{ preview(f.percent) }}
+            {{ preview(f.percent, f.appliesTo) }}
           </p>
           @if (problem("campaign", "percent"); as m) {
             <p
@@ -91,12 +119,12 @@
           }
         </div>
         <div class="field">
-          <label [for]="fieldId('campaign', 'label')">Texto del cartel</label>
+          <label [for]="fieldId('campaign', 'label')">Texto del aviso</label>
           <input
             name="label"
             maxlength="60"
             autocomplete="off"
-            [placeholder]="suggestedLabel(f.percent)"
+            [placeholder]="suggestedLabel(f.percent, f.appliesTo)"
             [id]="fieldId('campaign', 'label')"
             [(ngModel)]="f.label"
             (blur)="touch('campaign', 'label', $any($event.target).value)"
@@ -104,9 +132,8 @@
             [attr.aria-describedby]="describedBy('campaign', 'label', true)"
           />
           <p class="hint" [id]="fieldId('campaign', 'label') + '-help'">
-            Se ve en una franja arriba de la tienda. Vacío, dice «{{
-              suggestedLabel(f.percent)
-            }}».
+            Una línea arriba de la tienda, con la fecha de fin al lado. Vacío,
+            dice «{{ suggestedLabel(f.percent, f.appliesTo) }}».
           </p>
           @if (problem("campaign", "label"); as m) {
             <p
@@ -165,8 +192,10 @@
         </div>
       </div>
       <p class="hint">
-        Los pedidos ya hechos no cambian. Si alguien está pagando cuando la
-        campaña termina, la tienda le muestra el precio nuevo antes de cobrar.
+        Los pedidos ya hechos no cambian: una transferencia pendiente se
+        confirma por el monto con descuento aunque la campaña haya terminado.
+        Si alguien está pagando cuando termina, la tienda le muestra el precio
+        nuevo antes de cobrar.
       </p>
       <ng-container
         *ngTemplateOutlet="

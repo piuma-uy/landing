@@ -33,6 +33,11 @@ export interface Variant {
    * que el API muestra con descuento. Ausente sin campaña o sin API.
    */
   listPriceByColor?: Record<string, number>;
+  /**
+   * Campaña sólo por transferencia (T132): lo que paga una transferencia (en unidades menores, por
+   * color); `price` sigue siendo el precio de lista. Ausente sin esa campaña o sin API.
+   */
+  transferPriceByColor?: Record<string, number>;
   /** Peso en gramos. Sólo lo informa la marca para los acolchados. */
   weightGrams?: number;
 }

@@ -63,6 +63,9 @@ export function adaptCatalog(
     // T131: the API's list price while a campaign discounts it (shown struck through).
     if (p.listPriceMinor !== undefined && p.listPriceMinor > p.priceMinor)
       (variant.listPriceByColor ??= {})[p.color] = p.listPriceMinor;
+    // T132: with a transfer-only campaign, what a bank transfer pays (priceMinor is the list).
+    if (p.transferPriceMinor !== undefined && p.transferPriceMinor < p.priceMinor)
+      (variant.transferPriceByColor ??= {})[p.color] = p.transferPriceMinor;
     variant.price = Math.min(variant.price, p.priceMinor / 100);
   }
   return sortCatalogSizes([...categories.values()]);

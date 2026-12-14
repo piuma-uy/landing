@@ -32,21 +32,34 @@
   min-height: var(--header-bar);
 }
 
-// Campaña de descuento (T131): una franja angosta arriba del encabezado, en una línea.
-.campaign-strip {
-  height: var(--campaign-strip);
+// Aviso de la campaña (T132): una línea del propio encabezado, sobre su misma superficie, con un
+// filete debajo. Texto del cuerpo en su color; sólo la cifra ("15%") lleva el terracota. Nada de
+// franja de color ni mayúsculas: se lee como una nota de la tienda, no como un cartel.
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--campaign-notice);
   margin: 0;
-  padding: 0 var(--space-sm);
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: var(--campaign-strip);
-  letter-spacing: 0.02em;
-  text-align: center;
-  white-space: nowrap;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  // 13 px; en un teléfono angosto (360) baja hasta 12 para que la frase entre entera.
+  font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
+  line-height: 1.25rem;
+
+  strong {
+    color: var(--color-primary-dark);
+    font-weight: 600;
+  }
+}
+// Una línea; si el texto no entra (letra grande, pantalla muy angosta) se corta con puntos.
+.notice__text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 // El logo es vertical (pluma sobre el nombre), así que se limita por altura

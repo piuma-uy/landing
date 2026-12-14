@@ -224,8 +224,7 @@
   }
 }
 
-.type-card__badge {
-  position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
+// Campaña (T132): la línea del otro precio, pegada al precio de la tarjeta.
+.type-card__offer {
+  margin-top: 0.125rem;
 }

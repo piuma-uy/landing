@@ -147,16 +147,18 @@ h2 {
   }
 }
 
-// Productos y stock con una campaña en curso (T131): precio de lista y el que cobra la tienda.
+// Productos y stock con una campaña en curso (T131, T132): el precio que cobra la tienda y, más
+// chico, el otro (el de lista, o el de transferencia). Sin color: son dos cifras de una tabla.
 .list-price,
 .campaign-price {
   display: block;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .list-price {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
 }
 .campaign-price {
-  color: var(--color-primary-dark);
+  font-weight: 600;
 }

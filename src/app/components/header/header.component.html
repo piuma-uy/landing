@@ -3,8 +3,13 @@
   [class.header--scrolled]="scrolled()"
   [class.header--commerce]="shop.enabled"
 >
-  @if (campaignText(); as text) {
-    <p class="campaign-strip">{{ text }}</p>
+  @if (notice(); as n) {
+    <!-- Campaña (T132): una línea del propio encabezado; sólo la cifra lleva el color. -->
+    <p class="notice">
+      <span class="notice__text"
+        >{{ n.before }}<strong>{{ n.figure }}</strong>{{ n.after }}</span
+      >
+    </p>
   }
   <div class="header__inner container">
     <a

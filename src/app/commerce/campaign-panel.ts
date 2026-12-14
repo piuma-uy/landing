@@ -1,14 +1,49 @@
-// Campaign discount (T131), Configuración → «Campaña»: limits, Montevideo dates, status and the
-// preview of the discount. Only the panel loads it (deferred chunk). Framework-free so node --test
-// can load it (tests/campaign.test.ts).
-import { pad, uyClock, type CampaignSettings } from "./campaign";
+// Campaign discount (T131, T132), Configuración → «Campaña»: limits, scope, Montevideo dates,
+// status and the preview of the discount. Only the panel loads it (deferred chunk). Framework-free
+// so node --test can load it (tests/campaign.test.ts).
+import {
+  pad,
+  uyClock,
+  type CampaignScope,
+  type CampaignSettings,
+} from "./campaign";
 
 export const PERCENT_MIN = 1;
 export const PERCENT_MAX = 90;
 export const LABEL_MAX = 60;
-/** The banner text the panel suggests: "15% OFF en toda la tienda". */
-export const suggestedLabel = (percent: number) =>
-  `${percent}% OFF en toda la tienda`;
+/** The notice the panel suggests: "15% menos pagando por transferencia", or "15% menos en toda la
+ * tienda" for a campaign on every payment. Plain words, no capitals. */
+export const suggestedLabel = (
+  percent: number,
+  appliesTo: CampaignScope = "all",
+) =>
+  appliesTo === "transfer"
+    ? `${percent}% menos pagando por transferencia`
+    : `${percent}% menos en toda la tienda`;
+/** The texts a campaign's label may carry without anybody having typed them: the suggestion of
+ * either scope (and T131's). Changing the scope replaces them with the new suggestion. */
+export const isSuggestedLabel = (label: string, percent: number) =>
+  [
+    "",
+    suggestedLabel(percent, "all"),
+    suggestedLabel(percent, "transfer"),
+    `${percent}% OFF en toda la tienda`,
+  ].includes(label.trim());
+/** "A quién se aplica": the two scopes as the panel offers them. */
+export const SCOPES: { value: CampaignScope; label: string; hint: string }[] = [
+  {
+    value: "all",
+    label: "Todos los pagos",
+    hint: "Tarjeta y transferencia pagan el precio con descuento.",
+  },
+  {
+    value: "transfer",
+    label: "Sólo transferencia",
+    hint: "Con tarjeta se paga el precio de lista; por transferencia, el precio con descuento.",
+  },
+];
+export const scopeLabel = (appliesTo: CampaignScope | undefined) =>
+  appliesTo === "transfer" ? "Sólo transferencia" : "Todos los pagos";
 
 /** "31/12 18:00" in Montevideo; "" without a valid instant. */
 export function uyDateTime(iso: string | null | undefined) {

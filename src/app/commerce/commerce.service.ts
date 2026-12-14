@@ -72,6 +72,8 @@ import {
   clearSession,
   contactName,
   defaultPayWith,
+  methodTotals,
+  type MethodTotals,
   paymentMethodFor,
 } from "./checkout";
 import {
@@ -151,11 +153,14 @@ export interface Product {
   color: string;
   description: string;
   image: string;
-  /** Public catalog: the price charged now (after the campaign discount, T131). Admin: the list
-   * price the panel edits. */
+  /** Public catalog: the product's price (after the discount of a campaign for every payment,
+   * T131; the list price with a transfer-only one, T132). Admin: the list price the panel edits. */
   priceMinor: number;
-  /** Public catalog, while a campaign discounts it: the list price (shown struck through). */
+  /** Public catalog, while a campaign for every payment discounts it: the list price. */
   listPriceMinor?: number;
+  /** Public catalog, while a transfer-only campaign discounts it (T132): what a bank transfer
+   * pays for it. */
+  transferPriceMinor?: number;
   /** Admin, while a campaign runs: what the shop charges for this list price (read-only). */
   campaignPriceMinor?: number;
   stock: number;
@@ -173,8 +178,13 @@ export interface Order {
   contact?: { name: string; email: string; phone: string };
   fulfillment?: string;
   items: PricedLine[];
-  /** The campaign discount the order was priced with (T131). */
+  /** The campaign discount the order was priced with (T131); absent when none applied to it. */
   campaign?: AppliedCampaign;
+  /** A card order moved to transfer with the transfer discount (T132): what its Mercado Pago
+   * preference still charges. */
+  cardTotalMinor?: number;
+  /** GET /orders/{id}, unpaid card order (T132): what moving it to transfer would cost now. */
+  transferSwitch?: TransferSwitch;
   /** Absent on orders created before shipping existed (pickup, no charge). */
   subtotalMinor?: number;
   shipping?: ShippingQuote;
@@ -236,12 +246,21 @@ export type PricedLine = Line & {
   listPriceMinor?: number;
   unitPriceMinor?: number;
 };
+/** What moving an unpaid card order to transfer would leave it at (T132). */
+export interface TransferSwitch {
+  totalMinor: number;
+  savingsMinor: number;
+  percent: number;
+  endsAt: string | null;
+}
 export interface Quote {
-  items: PricedLine[];
+  items: (PricedLine & { transferPriceMinor?: number })[];
   subtotalMinor: number;
-  /** T131: list minus charged over every line ("Ahorrás $ X"). */
+  /** T131: list minus charged over every line. */
   savingsMinor?: number;
   campaign?: AppliedCampaign | null;
+  /** T132: what card and transfer pay; absent from an API before it (both pay totalMinor). */
+  totals?: { card: MethodTotals; transfer: MethodTotals };
   /** null only when the quote was asked without a fulfillment choice. */
   shipping: ShippingQuote | null;
   totalMinor: number;
@@ -249,6 +268,7 @@ export interface Quote {
 }
 const payWithDefault = (methods: PaymentMethods) =>
   defaultPayWith(transferOffered(methods), cardOffered(methods));
+
 export type View = "shop" | "account" | "cart" | "orders" | "admin" | "payment";
 @Injectable({ providedIn: "root" })
 export class CommerceService {
@@ -730,10 +750,17 @@ export class CommerceService {
     await this.run(async () => {
       let updated: Order;
       try {
-        updated = await this.cards.switchToTransfer<Order>(order.id);
+        // The transfer total on screen (T132), when the API announced one: if it changed (the
+        // campaign ended), nothing moves and the order is shown again with what it costs now.
+        updated = await this.cards.switchToTransfer<Order>(
+          order.id,
+          order.transferSwitch?.totalMinor,
+        );
       } catch (e) {
         // Paid or cancelled meanwhile, or transfer switched off: show what the API has now.
         stale = e instanceof ApiError && e.status === 409;
+        if (e instanceof ApiError && e.code === PRICE_CHANGED)
+          throw new ApiError(PRICES_CHANGED_MESSAGE, e.status, e.code);
         throw e;
       }
       this.paymentReturn.set(null);
@@ -1025,19 +1052,24 @@ export class CommerceService {
         shipTo.method === "delivery" &&
         addressMismatch(this.shippingOptions(), shipTo.zoneId, address);
       if (mismatch) throw new Error(mismatch);
+      const paymentMethod = paymentMethodFor(
+        this.payWith(),
+        this.transferEnabled(),
+        this.cardEnabled(),
+      );
       const payload = {
         items: this.cart(),
-        // The total on screen (T131): if the API's is another (a campaign ended or started, a
-        // price changed), it answers 409 PRICE_CHANGED without reserving and we price again.
-        // Only to an API that knows it (its quotes say savingsMinor): an older one refuses it.
+        // The total on screen for the payment method sent (T131, T132): if the API's is another
+        // (a campaign ended or started, a price changed), it answers 409 PRICE_CHANGED without
+        // reserving and we price again. Only to an API that knows it (its quotes say
+        // savingsMinor): an older one refuses it.
         ...(this.quote()!.savingsMinor !== undefined
-          ? { expectedTotalMinor: this.quote()!.totalMinor }
+          ? {
+              expectedTotalMinor: methodTotals(this.quote()!, paymentMethod)
+                .totalMinor,
+            }
           : {}),
-        paymentMethod: paymentMethodFor(
-          this.payWith(),
-          this.transferEnabled(),
-          this.cardEnabled(),
-        ),
+        paymentMethod,
         ...orderFulfillment(shipTo, address),
         contact: {
           name: contactName(this.user()!.name),

@@ -310,6 +310,11 @@ details p {
   font-family: var(--font-heading);
   font-size: 1.5rem;
 }
+// Sobre el beige el gris de .muted queda en 4,45:1: "Monto exacto" y "Referencia" van en el
+// color del texto (T132, el monto a transferir es lo que más se lee de esta pantalla).
+.transfer-amount .muted {
+  color: var(--color-text);
+}
 .reference {
   letter-spacing: 0.08em;
 }

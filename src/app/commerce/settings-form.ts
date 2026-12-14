@@ -16,11 +16,12 @@ import {
   PERCENT_MIN,
   campaignState,
   fromLocalInput,
+  scopeLabel,
   STATE_LABELS,
   suggestedLabel,
   toLocalInput,
 } from "./campaign-panel";
-import type { CampaignSettings } from "./campaign";
+import type { CampaignScope, CampaignSettings } from "./campaign";
 
 export type SectionId = "pay" | "contact" | "shipping" | "limits" | "campaign";
 /** Field → what to fix, in the words Piuma reads under the field. */
@@ -73,11 +74,13 @@ export interface LimitsForm {
   maxUnitsUser?: number | null;
   maxUnitsSku?: number | null;
 }
-/** Campaign discount (T131): dates as typed in `datetime-local`, Montevideo time; "" = no limit. */
+/** Campaign discount (T131): dates as typed in `datetime-local`, Montevideo time; "" = no limit.
+ * `appliesTo` (T132) is undefined with an API that has no scopes: the choice is not shown. */
 export interface CampaignForm {
   enabled: boolean;
   percent: number | null;
   label: string;
+  appliesTo?: CampaignScope;
   startsAt: string;
   endsAt: string;
 }
@@ -162,6 +165,7 @@ export function sectionForm(id: SectionId, s: Settings) {
         enabled: c.enabled,
         percent: c.percent,
         label: c.label,
+        ...(c.appliesTo ? { appliesTo: c.appliesTo } : {}),
         startsAt: toLocalInput(c.startsAt),
         endsAt: toLocalInput(c.endsAt),
       };
@@ -239,8 +243,9 @@ export function applySection<K extends SectionId>(
     next.campaign = {
       enabled: f.enabled,
       percent,
-      // An empty text gets the suggested one: "15% OFF en toda la tienda".
-      label: f.label.trim() || suggestedLabel(percent),
+      // An empty text gets the suggested one: "15% menos pagando por transferencia".
+      label: f.label.trim() || suggestedLabel(percent, f.appliesTo),
+      ...(f.appliesTo ? { appliesTo: f.appliesTo } : {}),
       ...(startsAt ? { startsAt } : {}),
       ...(endsAt ? { endsAt } : {}),
     } satisfies CampaignSettings;
@@ -558,7 +563,11 @@ export function sectionStatus(
     const f = form as CampaignForm;
     const state = campaignForm(f);
     parts.push(STATE_LABELS[campaignState(state, Date.now())]);
-    if (f.enabled) parts.push(`${f.percent}% OFF`);
+    if (f.enabled)
+      parts.push(
+        `${f.percent}%`,
+        ...(f.appliesTo ? [scopeLabel(f.appliesTo).toLowerCase()] : []),
+      );
     return parts.join(" · ");
   }
   if (id === "pay") {

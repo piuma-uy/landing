@@ -30,7 +30,7 @@ import {
   sizeSoldOut,
   stockLabel,
 } from "../../../core/product-info";
-import { discountBadge } from "../../../commerce/campaign";
+import { offerNote } from "../../../commerce/campaign";
 
 @Component({
   selector: "app-product-detail",
@@ -155,37 +155,41 @@ export class ProductDetailComponent {
     return !!byColor && !byColor[this.activeColor()];
   });
 
-  readonly formattedPrice = computed(() =>
-    new Intl.NumberFormat("es-UY", {
+  /** "$ 3.900": whole pesos, as the catalog shows every price. */
+  private pesos(amount: number) {
+    return new Intl.NumberFormat("es-UY", {
       style: "currency",
       currency: this.type().currency,
       maximumFractionDigits: 0,
-    }).format(
+    }).format(amount);
+  }
+  readonly formattedPrice = computed(() =>
+    this.pesos(
       this.shop.selling()
         ? (this.variant().priceByColor?.[this.activeColor()] ?? 0) / 100
         : this.variant().price,
     ),
   );
 
-  /** Campaign (T131): the list price of the chosen size and color, struck through; "" without one. */
-  readonly formattedListPrice = computed(() => {
-    const list = this.shop.selling()
-      ? this.variant().listPriceByColor?.[this.activeColor()]
-      : undefined;
-    return list
-      ? new Intl.NumberFormat("es-UY", {
-          style: "currency",
-          currency: this.type().currency,
-          maximumFractionDigits: 0,
-        }).format(list / 100)
-      : "";
-  });
-  /** "−15%" next to a discounted price. */
-  readonly badge = computed(() => {
-    const campaign = this.shop.campaign();
-    return campaign && this.formattedListPrice()
-      ? discountBadge(campaign.percent)
-      : "";
+  /**
+   * The line under the price while a campaign runs (T131, T132), for the chosen size and color:
+   * what a transfer pays ("$ 3.315 por transferencia") with a transfer-only campaign, or the list
+   * price to strike with one for every payment; `note` says how much and until when ("15% menos ·
+   * hasta el 31/12"). Null without a discount. The figures are the API's.
+   */
+  readonly offer = computed(() => {
+    const campaign = this.shop.selling() ? this.shop.campaign() : null;
+    const color = this.activeColor();
+    const transfer = this.variant().transferPriceByColor?.[color];
+    const list = this.variant().listPriceByColor?.[color];
+    const other = transfer ?? list;
+    return campaign && other !== undefined
+      ? {
+          transfer: transfer === undefined ? "" : this.pesos(transfer / 100),
+          list: transfer === undefined ? this.pesos(other / 100) : "",
+          note: offerNote(campaign),
+        }
+      : null;
   });
 
   readonly whatsappLink = computed(() =>

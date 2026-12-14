@@ -25,6 +25,7 @@ import {
 } from "./order-extras/order-extras";
 import { AdminComponent } from "./admin/admin.component";
 import { emptyAddress, shippingFollowUp, shippingSummary } from "./shipping";
+import { endsText } from "./campaign";
 import { CheckoutComponent } from "./checkout/checkout.component";
 @Component({
   selector: "app-commerce",
@@ -60,6 +61,14 @@ export class CommerceComponent {
   readonly withdrawalLabel = WITHDRAWAL_LABEL;
   readonly shippingSummary = shippingSummary;
   readonly shippingFollowUp = shippingFollowUp;
+  /** Card rejected while a transfer would pay less (T132): "Por transferencia pagás $ 3.315 ·
+   * 15% menos hasta el 31/12", the API's figure for this order, before the buyer switches. */
+  switchOffer(order: Order) {
+    const s = this.shop.transferEnabled() && order.transferSwitch;
+    return s
+      ? `Por transferencia pagás ${this.shop.money(s.totalMinor, order.currency)} · ${s.percent}% menos ${endsText(s.endsAt)}`.trim()
+      : "";
+  }
   /** "Qué pasa ahora" de la confirmación, según cómo se paga. */
   nextSteps(order: Order) {
     const handover = `Te escribimos por WhatsApp para coordinar ${

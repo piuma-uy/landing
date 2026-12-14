@@ -19,7 +19,6 @@ import { ProductDetailComponent } from './product-detail/product-detail.componen
 import { SizeGuideComponent } from './size-guide/size-guide.component';
 import { PHOTO_SIZES, photoSrcset } from '../../core/photos';
 import { CommerceService } from '../../commerce/commerce.service';
-import { discountBadge } from '../../commerce/campaign';
 
 /** `go` cuando el navegador registró el primer LCP; sin la API, cuando terminó de cargar. */
 function afterFirstLcp(go: () => void): void {
@@ -65,11 +64,10 @@ export class CatalogComponent {
   readonly photoSizes = PHOTO_SIZES;
   private readonly catalogService = inject(CatalogService);
   private readonly shop = inject(CommerceService);
-  /** "−15%" while the API reports a campaign (T131). */
-  readonly badge = computed(() => {
-    const campaign = this.shop.selling() ? this.shop.campaign() : null;
-    return campaign ? discountBadge(campaign.percent) : '';
-  });
+  /** The campaign the API reports (T131, T132); null without one or with the shop off. */
+  private readonly campaign = computed(() =>
+    this.shop.selling() ? this.shop.campaign() : null,
+  );
   private readonly analytics = inject(AnalyticsService);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -217,35 +215,47 @@ export class CatalogComponent {
     if (canonical) canonical.href = new URL(meta.path, canonical.href).href;
   }
 
-  /** Precio más bajo del tipo, para el "Desde $X" de las tarjetas de nivel 2. */
-  formatPriceFrom(type: ProductType): string {
-    const min = Math.min(...type.variants.map((variant) => variant.price));
+  /** "$ 3.900": pesos enteros, como todos los precios del catálogo. */
+  private pesos(type: ProductType, amount: number): string {
     return new Intl.NumberFormat('es-UY', {
       style: 'currency',
       currency: type.currency,
       maximumFractionDigits: 0,
-    }).format(min);
+    }).format(amount);
+  }
+
+  /** Precio más bajo del tipo, para el "Desde $X" de las tarjetas de nivel 2. */
+  formatPriceFrom(type: ProductType): string {
+    return this.pesos(type, Math.min(...type.variants.map((variant) => variant.price)));
   }
 
   /**
-   * With a campaign (T131): the list price of the option "Desde" shows, to strike through; null when
-   * that option is not discounted. The discounted price itself is the API's (variant.price).
+   * The line under "Desde $ X" while a campaign runs (T131, T132), for the option that price is
+   * of: what a transfer pays for it ("Transferencia $ 3.315", short enough for a phone's two
+   * columns) with a transfer-only campaign,
+   * or its list price to strike ("$ 3.900 · 15% menos") with one for every payment. Null when
+   * that option has no discount. Every figure is the API's (catalog-adapter).
    */
-  listPriceFrom(type: ProductType): string | null {
-    let best: { price: number; list: number } | null = null;
+  offerFrom(type: ProductType): { transfer?: string; list?: string; percent: number } | null {
+    const campaign = this.campaign();
+    if (!campaign) return null;
+    let price = Infinity;
+    let transfer: number | undefined;
+    let list: number | undefined;
     for (const variant of type.variants)
       for (const color of variant.colors) {
-        const price = variant.priceByColor?.[color];
-        if (price === undefined) continue;
-        const list = variant.listPriceByColor?.[color] ?? price;
-        if (!best || price < best.price) best = { price, list };
+        const p = variant.priceByColor?.[color];
+        if (p === undefined || p >= price) continue;
+        price = p;
+        transfer = variant.transferPriceByColor?.[color];
+        list = variant.listPriceByColor?.[color];
       }
-    if (!best || best.list <= best.price) return null;
-    return new Intl.NumberFormat('es-UY', {
-      style: 'currency',
-      currency: type.currency,
-      maximumFractionDigits: 0,
-    }).format(best.list / 100);
+    const { percent } = campaign;
+    return transfer !== undefined
+      ? { transfer: this.pesos(type, transfer / 100), percent }
+      : list !== undefined
+        ? { list: this.pesos(type, list / 100), percent }
+        : null;
   }
 
   variantCountLabel(type: ProductType): string {

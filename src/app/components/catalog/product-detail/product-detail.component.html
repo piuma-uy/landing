@@ -69,19 +69,25 @@
 
       <!-- Precio y disponibilidad arriba: lo primero que se busca, sin bajar hasta el final. -->
       <div class="detail__buy">
-        <p class="detail__price">
-          @if (formattedListPrice(); as list) {
-            <!-- Campaña (T131): lista tachada, precio que se cobra y "−15%". -->
-            <s class="price-list"
-              ><span class="sr-only">Antes </span>{{ list }}</s
-            >
-            <span class="sr-only">, ahora </span>
+        <div class="detail__prices">
+          <p class="detail__price">{{ formattedPrice() }}</p>
+          @if (offer(); as o) {
+            <!-- Campaña (T131, T132): el otro precio en una línea debajo y hasta cuándo. -->
+            <p class="price-note detail__offer">
+              @if (o.transfer) {
+                <span class="detail__offer-price"
+                  ><strong>{{ o.transfer }}</strong> por transferencia</span
+                >
+                <span>{{ o.note }}</span>
+              } @else {
+                <span
+                  ><s><span class="sr-only">Antes </span>{{ o.list }}</s> ·
+                  {{ o.note }}</span
+                >
+              }
+            </p>
           }
-          {{ formattedPrice() }}
-          @if (badge(); as b) {
-            <span class="badge-off">{{ b }}</span>
-          }
-        </p>
+        </div>
         @if (shop.selling()) {
           <p class="detail__stock" [attr.data-tone]="stockInfo().tone">
             {{ stockInfo().text }}
@@ -200,7 +206,8 @@
         [product]="type().fullName"
         [choice]="variant().size + ' · ' + activeColor()"
         [price]="formattedPrice()"
-        [listPrice]="formattedListPrice()"
+        [transferPrice]="offer()?.transfer ?? ''"
+        [listPrice]="offer()?.list ?? ''"
         [soldOut]="stock() < 1"
         [disabled]="shop.busy() || !sku()"
         (add)="add(sku()!)"

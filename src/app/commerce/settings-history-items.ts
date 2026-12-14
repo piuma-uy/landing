@@ -46,13 +46,19 @@ function dayTime(iso: string) {
   const [, m, d] = DAY_KEY.format(date).split("-");
   return `${d}/${m} ${TIME.format(date)}`;
 }
-/** "Activa · 15% · «15% OFF en toda la tienda» · hasta 01/01 00:00" or "Apagada" (T131). */
+/** "Activa · 15% · sólo transferencia · «15% menos pagando por transferencia» · hasta 01/01
+ * 00:00" or "Apagada" (T131; the scope since T132, absent in older entries). */
 function campaignSummary(value: unknown) {
   const c = value as Partial<CampaignSettings> | null;
   if (!c || typeof c !== "object") return "Apagada";
   return [
     c.enabled ? "Activa" : "Apagada",
     c.percent ? `${c.percent}%` : "",
+    c.appliesTo === "transfer"
+      ? "sólo transferencia"
+      : c.appliesTo === "all"
+        ? "todos los pagos"
+        : "",
     c.label ? `«${c.label}»` : "",
     c.startsAt ? `desde ${dayTime(c.startsAt)}` : "",
     c.endsAt ? `hasta ${dayTime(c.endsAt)}` : "",

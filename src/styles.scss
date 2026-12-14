@@ -336,34 +336,28 @@ legend {
   border: 0;
 }
 
-// Campaña de descuento (T131): el precio de lista tachado y la etiqueta "−15%" de tarjetas y ficha.
-.price-list {
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-  font-weight: 400;
-  text-decoration-thickness: 1px;
-}
-.badge-off {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: var(--color-primary);
-  color: #fff;
+// Campaña de descuento (T131, T132). Un solo gesto en toda la tienda: debajo del precio, una
+// línea chica del cuerpo con el otro precio ("$ 3.315 por transferencia", o el de lista tachado).
+// Sin etiquetas de color ni franjas: el precio principal no cambia de lugar ni de tamaño.
+.price-note {
+  display: block;
+  margin: 0;
   font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-.detail__price {
-  .price-list {
-    font-size: 0.5em;
-    vertical-align: middle;
+  font-size: 0.8125rem; // 13px
+  font-weight: 400;
+  line-height: 1.25rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+
+  // El importe: texto principal; el acento queda para la ficha y el checkout.
+  strong {
+    color: var(--color-text);
+    font-weight: 600;
   }
-  .badge-off {
-    vertical-align: middle;
+  s {
+    text-decoration-thickness: 1px;
   }
 }
 html.has-campaign {
-  --campaign-strip: 1.75rem;
+  --campaign-notice: 2rem; // 32px
 }
