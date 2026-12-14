@@ -1405,6 +1405,11 @@ export class CommerceService {
         if (!r.conflict) {
           this.settings.set(r.settings);
           result = { ok: true, message: SECTION_SAVED[id] };
+          // The campaign moves every price (T131): the panel's products and the shop's, now.
+          if (id === "campaign") {
+            this.adminProducts.set(await this.pages<Product>("/admin/products"));
+            await this.reloadProducts();
+          }
           break;
         }
         const fresh = r.settings;

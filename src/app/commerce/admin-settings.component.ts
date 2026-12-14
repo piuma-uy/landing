@@ -361,7 +361,14 @@ export class AdminSettingsComponent {
   preview(percent: number | null) {
     const p = Number(percent);
     if (!Number.isInteger(p) || p < 1 || p > 90) return "Entre 1 y 90 %.";
-    return `Un producto de ${this.shop.money(PREVIEW_LIST_MINOR)} queda en ${this.shop.money(previewMinor(PREVIEW_LIST_MINOR, p))}.`;
+    // Whole pesos, as the discount rounds them: "$ 3.315", not "$ 3.315,00".
+    const pesos = (minor: number) =>
+      new Intl.NumberFormat("es-UY", {
+        style: "currency",
+        currency: "UYU",
+        maximumFractionDigits: 0,
+      }).format(minor / 100);
+    return `Un producto de ${pesos(PREVIEW_LIST_MINOR)} queda en ${pesos(previewMinor(PREVIEW_LIST_MINOR, p))}.`;
   }
   /** "En curso · hasta el 31/12", "Programada · empieza el 15/12 a las 00:00", "Terminada". */
   campaignStatus(f: CampaignForm) {
