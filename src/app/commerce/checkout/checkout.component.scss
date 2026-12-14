@@ -213,16 +213,37 @@ input.ng-invalid.ng-touched {
   margin: 0.1rem 0 0;
   flex-shrink: 0;
 }
-.pay-option span {
+.pay-option__body {
+  flex: 1;
+  min-width: 0;
+}
+// Nombre del medio y, con una campaña sólo por transferencia (T132), lo que se paga con él: el
+// total a la derecha, en la misma línea, con cifras tabulares para que los dos se comparen.
+.pay-option__head {
+  display: grid;
+  // El nombre baja de línea si hace falta; los dos totales quedan en una misma columna.
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
   font-weight: 600;
+}
+.pay-option__total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .pay-option small {
   display: block;
-  margin-top: 0.2rem;
+  margin-top: 0.25rem;
   font-size: 0.85rem;
   font-weight: 400;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
+}
+// El único acento del paso: cuánto menos se paga por transferencia y hasta cuándo.
+.pay-option small.pay-option__offer {
+  color: var(--color-primary-dark);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 // --- Order summary ------------------------------------------------
@@ -370,10 +391,17 @@ app-cart-lines {
     font-weight: 600;
   }
 }
-// Campaña (T131): lo que ahorra con el descuento, en el color de la marca.
-.totals .savings {
-  color: var(--color-primary-dark);
-  font-weight: 600;
+// Campaña (T131, T132): el descuento es un renglón más de la cuenta, con las cifras alineadas.
+.totals dd {
+  font-variant-numeric: tabular-nums;
+}
+.totals .discount dd {
+  white-space: nowrap;
+}
+// "Por transferencia pagás $ 3.315": el precio que no se está viendo, en texto del cuerpo.
+.totals__hint {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .totals__note {

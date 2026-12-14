@@ -19,10 +19,12 @@ import {
   CHECKOUT_STEPS,
   type CheckoutStep,
   deliveryLine,
+  methodTotals,
   stepAfterReview,
   unitsLabel,
 } from "../checkout";
 import { type Address, addressMismatch, shippingCost } from "../shipping";
+import { discountText, endsText, transferOnly } from "../campaign";
 import { phoneDisplay } from "../transfer";
 import { scrollBehavior } from "../screen";
 import { PHOTO_SIZES, photoSrcset } from "../../core/photos";
@@ -82,18 +84,105 @@ export class CheckoutComponent {
   /** Phone: unfolded while the cart is being looked at, folded once it is reviewed. */
   readonly summaryOpen = linkedSignal(() => !this.shop.quote());
   readonly units = computed(() => unitsLabel(this.shop.cartCount()));
-  readonly total = computed(() =>
-    this.shop.money(this.shop.quote()?.totalMinor ?? this.shop.subtotal()),
-  );
-  /** "Ahorrás $ X" with a campaign (T131): the quote's, or the catalog's before it. */
-  readonly savings = computed(() => {
+  /**
+   * What the chosen payment method pays for the quote (T132): with a transfer-only campaign the
+   * transfer total carries the discount and the card total is the list price. The API prices the
+   * order the same way; these are its own figures, never a sum made here.
+   */
+  private readonly quoteTotals = computed(() => {
     const q = this.shop.quote();
-    const minor = q
-      ? (q.savingsMinor ?? 0)
-      : this.shop.cartRows().reduce((n, { product: p, quantity }) =>
-          n + (p?.listPriceMinor ? (p.listPriceMinor - p.priceMinor) * quantity : 0),
-        0);
-    return minor > 0 ? this.shop.money(minor, q?.currency) : "";
+    return q && methodTotals(q, this.shop.payWith());
+  });
+  /** The total of the payment method chosen (T132); the cart's subtotal before the review. */
+  readonly total = computed(() =>
+    this.shop.money(this.quoteTotals()?.totalMinor ?? this.shop.subtotal()),
+  );
+  /**
+   * The summary after the review, for the payment method chosen (T132): merchandise at list
+   * price, the campaign's discount as its own row ("15% menos por transferencia  −$ 585") and
+   * the total. Every figure is the quote's.
+   */
+  readonly summary = computed(() => {
+    const q = this.shop.quote();
+    const t = this.quoteTotals();
+    if (!q || !t) return null;
+    const money = (minor: number) => this.shop.money(minor, q.currency);
+    return {
+      products: money(t.subtotalMinor + t.savingsMinor),
+      discount:
+        t.savingsMinor > 0
+          ? {
+              label: q.campaign ? discountText(q.campaign) : "Descuento",
+              amount: "\u2212" + money(t.savingsMinor),
+            }
+          : null,
+      total: money(t.totalMinor),
+    };
+  });
+  /**
+   * Each payment option with its own total, when they differ (a transfer-only campaign, T132):
+   * card the list price, transfer the discounted one and what it saves, until when.
+   */
+  readonly optionTotals = computed(() => {
+    const q = this.shop.quote();
+    const totals = q?.totals;
+    if (!q || !totals || totals.card.totalMinor === totals.transfer.totalMinor)
+      return null;
+    const money = (minor: number) => this.shop.money(minor, q.currency);
+    const saved = totals.transfer.savingsMinor;
+    return {
+      card: money(totals.card.totalMinor),
+      transfer: money(totals.transfer.totalMinor),
+      // "15% menos hasta el 31/12: ahorrás $ 585". Each half stays whole (no-break spaces), so a
+      // narrow phone breaks the line between them and nowhere else.
+      offer:
+        saved > 0 && q.campaign
+          ? [
+              [
+                `${q.campaign.percent}% menos`,
+                endsText(this.shop.campaign()?.endsAt),
+              ]
+                .filter(Boolean)
+                .join(" ") + ":",
+              `ahorrás ${money(saved)}`,
+            ]
+              .map((part) => part.replace(/ /g, "\u00a0"))
+              .join(" ")
+          : "",
+    };
+  });
+  /**
+   * One quiet line under the total about the price the buyer is not seeing (T131, T132). Card
+   * chosen while a transfer would pay less: "Por transferencia pagás $ 3.315". Before the review
+   * (no quote yet) the catalog's own figures: what a transfer would pay, or what the campaign
+   * already took off.
+   */
+  readonly priceHint = computed(() => {
+    const q = this.shop.quote();
+    if (q) {
+      const o = this.optionTotals();
+      return o && this.shop.payWith() !== "transfer" && this.shop.transferEnabled()
+        ? `Por transferencia pagás ${o.transfer}`
+        : "";
+    }
+    const campaign = this.shop.campaign();
+    if (!campaign) return "";
+    let list = 0;
+    let charged = 0;
+    let transfer = 0;
+    for (const { product: p, quantity } of this.shop.cartRows()) {
+      if (!p) continue;
+      list += (p.listPriceMinor ?? p.priceMinor) * quantity;
+      charged += p.priceMinor * quantity;
+      transfer += (p.transferPriceMinor ?? p.priceMinor) * quantity;
+    }
+    if (transferOnly(campaign))
+      return transfer < charged
+        ? `Por transferencia ${this.shop.money(transfer)} · ${campaign.percent}% menos`
+        : "";
+    return list > charged
+      ? `Ya con ${campaign.percent}% menos: ahorrás ${this.shop.money(list - charged)}`
+      : "";
   });
   readonly thumbs = computed(() =>
     this.shop

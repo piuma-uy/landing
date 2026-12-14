@@ -288,6 +288,21 @@ textarea {
   }
 }
 
+// Campaña (T132): a quién se aplica; cada opción con una línea que dice qué paga cada medio.
+.scope {
+  margin-bottom: 1rem;
+
+  .radio {
+    align-items: start;
+    padding: 0.5rem 0;
+  }
+  small {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+}
 // Campaña (T131): en qué estado queda y el ejemplo del descuento.
 .campaign-state {
   margin: 0 0 var(--space-sm);

@@ -57,6 +57,15 @@
   font-weight: 600;
 }
 
+// Campaña (T132): el otro precio en una línea, sin agrandar la barra más de lo necesario.
+.buy-bar__offer {
+  overflow: hidden;
+  font-size: 0.75rem; // 12px
+  line-height: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .buy-bar__cta {
   flex-shrink: 0;
   max-width: 100%;

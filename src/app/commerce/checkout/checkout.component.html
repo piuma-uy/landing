@@ -116,12 +116,20 @@
                     [checked]="shop.payWith() === 'card'"
                     (change)="shop.choosePayment('card')"
                   />
-                  <span
-                    >Tarjeta con Mercado Pago<small
+                  <span class="pay-option__body">
+                    <span class="pay-option__head">
+                      <span class="pay-option__name"
+                        >Tarjeta con Mercado Pago</span
+                      >
+                      @if (optionTotals(); as o) {
+                        <span class="pay-option__total">{{ o.card }}</span>
+                      }
+                    </span>
+                    <small
                       >Débito, crédito o saldo. Pagás en el sitio seguro de
                       Mercado Pago.</small
-                    ></span
-                  ></label
+                    >
+                  </span></label
                 >
               }
               @if (shop.transferEnabled()) {
@@ -133,13 +141,25 @@
                     [checked]="shop.payWith() === 'transfer'"
                     (change)="shop.choosePayment('transfer')"
                   />
-                  <span
-                    >Transferencia bancaria<small
+                  <span class="pay-option__body">
+                    <span class="pay-option__head">
+                      <span class="pay-option__name"
+                        >Transferencia bancaria</span
+                      >
+                      @if (optionTotals(); as o) {
+                        <span class="pay-option__total">{{ o.transfer }}</span>
+                      }
+                    </span>
+                    @if (optionTotals()?.offer; as offer) {
+                      <!-- Campaña sólo por transferencia (T132): cuánto, cuánto ahorra y hasta cuándo. -->
+                      <small class="pay-option__offer">{{ offer }}</small>
+                    }
+                    <small
                       >Te damos los datos al confirmar. Reservamos tu pedido por
                       {{ shop.paymentMethods()?.transfer?.holdHours }}
                       horas.</small
-                    ></span
-                  ></label
+                    >
+                  </span></label
                 >
               }
             </fieldset>
@@ -230,15 +250,17 @@
         </p>
         <app-cart-lines />
         <dl class="totals" aria-label="Detalle del total">
-          @if (shop.quote(); as q) {
+          @if (summary(); as s) {
+            @let q = shop.quote()!;
             <div>
               <dt>Productos</dt>
-              <dd>{{ shop.money(q.subtotalMinor, q.currency) }}</dd>
+              <dd>{{ s.products }}</dd>
             </div>
-            @if (savings(); as saved) {
-              <div class="savings">
-                <dt>Ahorrás</dt>
-                <dd>{{ saved }}</dd>
+            @if (s.discount; as d) {
+              <!-- Campaña (T131, T132): el descuento del medio de pago elegido, en su renglón. -->
+              <div class="discount">
+                <dt>{{ d.label }}</dt>
+                <dd>{{ d.amount }}</dd>
               </div>
             }
             @if (q.shipping || shop.delivering()) {
@@ -249,22 +271,22 @@
             }
             <div class="total">
               <dt>Total</dt>
-              <dd>{{ shop.money(q.totalMinor, q.currency) }}</dd>
+              <dd>{{ s.total }}</dd>
             </div>
           } @else {
             <div class="total">
               <dt>Subtotal</dt>
               <dd>{{ total() }}</dd>
             </div>
-            @if (savings(); as saved) {
-              <div class="savings">
-                <dt>Ahorrás</dt>
-                <dd>{{ saved }}</dd>
-              </div>
-            }
-            <p class="totals__note">El envío o retiro se elige en Entrega.</p>
           }
         </dl>
+        <!-- Fuera de la lista: un <dl> sólo lleva pares de término y valor. -->
+        @if (priceHint(); as hint) {
+          <p class="totals__note totals__hint">{{ hint }}</p>
+        }
+        @if (!shop.quote()) {
+          <p class="totals__note">El envío o retiro se elige en Entrega.</p>
+        }
       </div>
     </section>
 

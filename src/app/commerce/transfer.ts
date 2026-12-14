@@ -226,6 +226,10 @@ export function settingsInput(s: Settings) {
             enabled: s.campaign.enabled,
             percent: s.campaign.percent,
             label: s.campaign.label.trim(),
+            // Only to an API that has scopes (T132): an older one refuses the field.
+            ...(s.campaign.appliesTo
+              ? { appliesTo: s.campaign.appliesTo }
+              : {}),
             startsAt: s.campaign.startsAt ?? null,
             endsAt: s.campaign.endsAt ?? null,
           },

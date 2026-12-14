@@ -57,6 +57,32 @@ export function contactName(name: string) {
   return clean || "Cliente";
 }
 
+/** What one payment method pays for a quote (T132). */
+export interface MethodTotals {
+  subtotalMinor: number;
+  savingsMinor: number;
+  totalMinor: number;
+}
+/**
+ * The quote's figures for a payment method (T132): with a transfer-only campaign the transfer
+ * total carries the discount and card pays the list price; the unpaid reservation prices as card.
+ * An API before T132 has one total for every method.
+ */
+export const methodTotals = (
+  q: {
+    subtotalMinor: number;
+    savingsMinor?: number;
+    totalMinor: number;
+    totals?: { card: MethodTotals; transfer: MethodTotals };
+  },
+  payWith: PayWith,
+): MethodTotals =>
+  q.totals?.[payWith === "transfer" ? "transfer" : "card"] ?? {
+    subtotalMinor: q.subtotalMinor,
+    savingsMinor: q.savingsMinor ?? 0,
+    totalMinor: q.totalMinor,
+  };
+
 /** The buyer's choice, as long as the API still offers it. */
 export function paymentMethodFor(
   payWith: PayWith,

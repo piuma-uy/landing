@@ -130,7 +130,12 @@ export class CardApi {
    * order, kept until the answer arrives, so a retry after a timeout replays it; dropped once
    * the API answered (2xx or 4xx), since the outcome is then known.
    */
-  async switchToTransfer<T extends CardOrder>(orderId: string) {
+  async switchToTransfer<T extends CardOrder>(
+    orderId: string,
+    /** The transfer total the buyer was shown (T132, `transferSwitch.totalMinor`): the API
+     * refuses with 409 PRICE_CHANGED when the switch would leave another. */
+    expectedTotalMinor?: number,
+  ) {
     const slot = "piuma-switch-" + orderId;
     let key = this.storage.getItem(slot);
     if (!key) {
@@ -141,7 +146,10 @@ export class CardApi {
       const order = await this.request<T>(
         "/orders/" + encodeURIComponent(orderId) + "/payment-method",
         "POST",
-        { paymentMethod: "transfer" },
+        {
+          paymentMethod: "transfer",
+          ...(expectedTotalMinor === undefined ? {} : { expectedTotalMinor }),
+        },
         { "Idempotency-Key": key },
       );
       this.storage.removeItem(slot);

@@ -365,6 +365,27 @@
   margin: 0;
 }
 
+// Campaña (T132): debajo del precio, "$ 3.315 por transferencia" y, más chico, cuánto y hasta
+// cuándo. Acá el importe sí lleva el terracota: es la cifra que decide la compra.
+.detail__prices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.detail__offer {
+  display: flex;
+  flex-direction: column;
+}
+.detail__offer-price {
+  font-size: 0.9375rem; // 15px
+  line-height: 1.5rem;
+  color: var(--color-text);
+
+  strong {
+    color: var(--color-primary-dark);
+  }
+}
+
 .detail__actions {
   display: flex;
   flex-wrap: wrap;

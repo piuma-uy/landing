@@ -805,16 +805,30 @@
                           {{ p.size }} · {{ p.color }}<small>{{ p.sku }}</small>
                         </td>
                         <td data-label="Precio">
-                          @if (p.campaignPriceMinor !== undefined) {
+                          @if (
+                            p.campaignPriceMinor !== undefined &&
+                            shop.settings()?.campaign?.appliesTo === "transfer"
+                          ) {
+                            <!-- T132: el precio de lista es el precio; al lado, el de transferencia. -->
+                            <span class="campaign-price">{{
+                              shop.money(p.priceMinor, p.currency)
+                            }}</span>
+                            <span class="list-price"
+                              >Transferencia
+                              {{
+                                shop.money(p.campaignPriceMinor, p.currency)
+                              }}</span
+                            >
+                          } @else if (p.campaignPriceMinor !== undefined) {
                             <!-- T131: la lista que se edita y lo que cobra la tienda con la campaña. -->
                             <span class="list-price"
                               >Lista {{ shop.money(p.priceMinor, p.currency) }}</span
                             >
-                            <strong class="campaign-price"
+                            <span class="campaign-price"
                               >Campaña
                               {{
                                 shop.money(p.campaignPriceMinor, p.currency)
-                              }}</strong
+                              }}</span
                             >
                           } @else {
                             {{ shop.money(p.priceMinor, p.currency) }}

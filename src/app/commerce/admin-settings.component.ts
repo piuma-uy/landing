@@ -39,11 +39,13 @@ import {
   type ZoneForm,
 } from "./settings-form";
 import { historyItem } from "./settings-history-items";
-import { endsText } from "./campaign";
+import { endsText, type CampaignScope } from "./campaign";
 import {
   PREVIEW_LIST_MINOR,
+  SCOPES,
   STATE_LABELS,
   campaignState,
+  isSuggestedLabel,
   previewMinor,
   startsText,
   suggestedLabel,
@@ -136,9 +138,19 @@ export class AdminSettingsComponent {
   readonly limits = this.section("limits");
   readonly campaign = this.section("campaign");
   /** "15% OFF en toda la tienda" for the percentage typed (15 while it is not a number). */
-  suggestedLabel(percent: number | null) {
+  readonly scopes = SCOPES;
+  suggestedLabel(percent: number | null, appliesTo?: CampaignScope) {
     const p = Number(percent);
-    return suggestedLabel(Number.isInteger(p) && p >= 1 && p <= 90 ? p : 15);
+    return suggestedLabel(
+      Number.isInteger(p) && p >= 1 && p <= 90 ? p : 15,
+      appliesTo,
+    );
+  }
+  /** "Se aplica a": a notice nobody typed (empty, or the suggestion) follows the new scope. */
+  chooseScope(f: CampaignForm, appliesTo: CampaignScope) {
+    if (isSuggestedLabel(f.label, Number(f.percent)))
+      f.label = this.suggestedLabel(f.percent, appliesTo);
+    f.appliesTo = appliesTo;
   }
   /** Outcome of the last save of each section: saved, or why the form changed under Piuma. */
   readonly outcome = signal<
@@ -358,7 +370,7 @@ export class AdminSettingsComponent {
   }
 
   /** "Un producto de $ 3.900 queda en $ 3.315": the API's rounding, for this percentage. */
-  preview(percent: number | null) {
+  preview(percent: number | null, appliesTo?: CampaignScope) {
     const p = Number(percent);
     if (!Number.isInteger(p) || p < 1 || p > 90) return "Entre 1 y 90 %.";
     // Whole pesos, as the discount rounds them: "$ 3.315", not "$ 3.315,00".
@@ -368,7 +380,11 @@ export class AdminSettingsComponent {
         currency: "UYU",
         maximumFractionDigits: 0,
       }).format(minor / 100);
-    return `Un producto de ${pesos(PREVIEW_LIST_MINOR)} queda en ${pesos(previewMinor(PREVIEW_LIST_MINOR, p))}.`;
+    const list = pesos(PREVIEW_LIST_MINOR);
+    const discounted = pesos(previewMinor(PREVIEW_LIST_MINOR, p));
+    return appliesTo === "transfer"
+      ? `Un producto de ${list} se paga ${discounted} por transferencia y ${list} con tarjeta.`
+      : `Un producto de ${list} queda en ${discounted}.`;
   }
   /** "En curso · hasta el 31/12", "Programada · empieza el 15/12 a las 00:00", "Terminada". */
   campaignStatus(f: CampaignForm) {

@@ -85,35 +85,51 @@ resta de `/admin/metrics`. El comprador ve «Devuelto» en «Mis pedidos» (`sta
 textos van en el chunk diferido del panel; en el bundle inicial sólo entran la llamada (`refundOrder` en
 `commerce.service.ts`) y la etiqueta, menos de 1 kB (495,4 kB de 500).
 
-## Campaña de descuento (T131)
+## Campaña de descuento (T131, T132)
 
 El API aplica la campaña (invariante 22 de `piuma-backend/docs/architecture.md`); la tienda sólo muestra lo que recibe y
-nunca calcula un precio que se cobra:
+nunca calcula un precio que se cobra. La campaña tiene un alcance (`appliesTo`): `all` (todos los pagos) o `transfer`
+(**sólo quien paga por transferencia**; con tarjeta se paga el precio de lista).
 
-- **Datos**: cada página de `GET /products` trae `campaign {percent, label, endsAt}` o `null` (`CommerceService.campaign`) y,
-  con la campaña vigente, cada producto trae `priceMinor` con descuento y `listPriceMinor` (lista). `catalog-adapter.ts` lo
-  pasa a `variant.listPriceByColor`.
-- **Tienda**: una franja arriba del encabezado fijo con el texto y el último día («15% OFF en toda la tienda · hasta el
-  31/12», `campaign.ts`); `html.has-campaign` suma su alto a `--header-height`, así cada página deja lugar para el
-  encabezado y la franja. Tarjetas («Desde» con el precio de lista tachado y «−15%» sobre la foto), ficha (lista tachada,
-  precio y «−15%», también en la barra fija del teléfono), líneas del carrito/checkout («~~$ 3.900~~ $ 3.315 c/u») y
-  «Ahorrás $ X» en los totales (`savingsMinor` de la cotización; antes de cotizar, la suma del catálogo). «Mis pedidos»
-  dice «Ahorraste $ X con 15% OFF» en los pedidos que la tuvieron.
-- **Checkout**: `POST /orders` manda `expectedTotalMinor` = el total de la cotización en pantalla. Si la campaña terminó (o
-  empezó, o cambió un precio) mientras el comprador confirmaba, el API responde 409 `PRICE_CHANGED` sin reservar: la tienda
-  recarga el catálogo, vuelve a cotizar y muestra «Los precios cambiaron mientras confirmabas…» con el total nuevo; el
-  siguiente «Confirmar» es otro intento (otra `Idempotency-Key`). Nunca se cobra un total distinto del que se mostró.
-- **Panel**: Configuración → «Campaña» (primera sección, plegada; sólo aparece con un API que tiene campañas): «Campaña
-  activa», porcentaje (1–90) con el ejemplo «Un producto de $ 3.900 queda en $ 3.315» (misma regla que el API, sólo como
-  ejemplo), texto del cartel (vacío = «15% OFF en toda la tienda») y comienzo/fin opcionales en hora de Uruguay
-  (`datetime-local`, se mandan con `-03:00`). Arriba dice «En curso», «Programada», «Terminada» o «Apagada». Se guarda con
-  el flujo de siempre (historial «cambiaste la campaña» con antes → ahora y el mail de aviso a la tienda). «Productos y
-  stock» muestra «Lista $ X» y «Campaña $ Y» mientras corre; el formulario edita el precio de lista.
+- **Datos**: cada página de `GET /products` trae `campaign {percent, label, appliesTo, endsAt}` o `null`
+  (`CommerceService.campaign`). Con `transfer`, cada producto trae `priceMinor` = lista y `transferPriceMinor`
+  (`variant.transferPriceByColor`); con `all`, `priceMinor` con descuento y `listPriceMinor` (`variant.listPriceByColor`).
+  La cotización trae `totals {card, transfer}`; `CommerceService.quoteTotals` es el del medio elegido (`methodTotals` en
+  `checkout.ts`). Un API anterior (sin `appliesTo` ni `totals`) se ve como una campaña para todos.
+- **Aviso** (`header.component`): una línea del propio encabezado, sobre su misma superficie y con un filete debajo,
+  visible en todas las pantallas: «15% menos pagando por transferencia · hasta el 31/12» (el texto de la campaña + el
+  último día, `noticeParts` en `campaign.ts`). Texto del cuerpo en su color; sólo la cifra («15%») lleva el terracota.
+  `html.has-campaign` suma su alto (32 px) a `--header-height`.
+- **Un solo gesto para el precio**: el precio principal no cambia de lugar ni de tamaño y debajo va una línea chica
+  (`.price-note`, cifras tabulares) con el otro precio. Con `transfer`: tarjetas «Desde $ 3.900» + «Transferencia
+  $ 3.315»; ficha «$ 3.900» + «$ 3.315 por transferencia» + «15% menos · hasta el 31/12»; barra fija del teléfono igual.
+  Con `all`: el precio con descuento y debajo el de lista tachado («~~$ 3.900~~ · 15% menos»). Sin etiquetas sobre la
+  foto ni franjas de color.
+- **Checkout**: con `transfer` cada medio de pago muestra su total a la derecha (tarjeta: lista; transferencia: con
+  descuento y «15% menos hasta el 31/12: ahorrás $ 585»). El resumen sigue al medio elegido: «Productos» a precio de
+  lista, el descuento en su renglón («15% menos por transferencia −$ 585») y el total; con tarjeta elegida agrega «Por
+  transferencia pagás $ 3.315». Antes de cotizar, la misma pista con los precios del catálogo. `POST /orders` manda
+  `expectedTotalMinor` = el total **del medio elegido**; ante 409 `PRICE_CHANGED` (la campaña terminó, empezó o cambió
+  un precio) recarga el catálogo, vuelve a cotizar y muestra «Los precios cambiaron mientras confirmabas…»: nunca se
+  cobra un total distinto del que se mostró.
+- **Pedido**: el comprobante de transferencia pide el monto con descuento y «Tu compra» dice «Con 15% menos por
+  transferencia · ahorrás $ 585»; «Mis pedidos», «Ahorraste $ 585 · 15% menos por transferencia». Tarjeta rechazada:
+  antes de «Pagar por transferencia» se ve «Por transferencia pagás $ 3.315 · 15% menos hasta el 31/12»
+  (`order.transferSwitch`, del API); el cambio manda ese total como `expectedTotalMinor` y el comprobante muestra el
+  monto nuevo.
+- **Panel**: Configuración → «Campaña»: «Campaña activa», «Se aplica a» (Todos los pagos / Sólo transferencia; sólo con
+  un API que lo distingue), porcentaje (1–90) con el ejemplo («Un producto de $ 3.900 se paga $ 3.315 por transferencia
+  y $ 3.900 con tarjeta»), texto del aviso (vacío = «15% menos pagando por transferencia» o «15% menos en toda la
+  tienda»; cambiar el alcance reemplaza el texto si nadie lo escribió) y comienzo/fin opcionales en hora de Uruguay
+  (`datetime-local`, se mandan con `-03:00`). Avisa si es sólo transferencia y la transferencia está apagada (nadie
+  vería el descuento). «Productos y stock» muestra el precio y «Transferencia $ X» (o «Lista»/«Campaña» con `all`).
+- **Legales**: «Términos y condiciones → Precios» dice que el precio de lista es el mismo con tarjeta o transferencia y
+  que un descuento por transferencia se avisa con su fecha de fin (antes decía que el precio era siempre el mismo).
 - **Prerender/SEO**: el HTML estático no tiene precios (sin `SEO_OFFERS`, ver [`seo.md`](seo.md)) y con el comercio
   prendido la grilla espera a `GET /products`: ningún precio viejo se ve como precio final. Con el API caído se ve el
   catálogo estático (precios de lista, compra por WhatsApp), como antes.
-- **Bundle**: los helpers del panel (`campaign-panel.ts`) y las frases del historial (`settings-history-items.ts`) van en el
-  chunk diferido del panel; el bundle inicial queda en 497,3 kB (presupuesto 500).
+- **Bundle**: los helpers del panel (`campaign-panel.ts`), las frases del historial y las líneas del comprobante van en
+  chunks diferidos; el bundle inicial queda en 499,5 kB (presupuesto 500).
 
 ## Una sola página con scroll
 

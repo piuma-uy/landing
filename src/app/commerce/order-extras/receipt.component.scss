@@ -143,3 +143,12 @@
     text-underline-offset: 4px;
   }
 }
+
+// Campaña (T131, T132): debajo de lo comprado, por qué el total es menor que la lista.
+.discount {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -28,14 +28,17 @@ import { ProductType } from "../../../models/catalog.model";
     >
       <div class="buy-bar__text">
         <span class="buy-bar__name">{{ choice() }}</span>
-        <strong class="buy-bar__price"
-          >@if (listPrice()) {
-            <s class="price-list"
-              ><span class="sr-only">Antes </span>{{ listPrice() }}</s
-            ><span class="sr-only">, ahora</span>
-          }
-          {{ price() }}</strong
-        >
+        <strong class="buy-bar__price">{{ price() }}</strong>
+        @if (transferPrice()) {
+          <!-- Campaña (T132): la misma línea que en la ficha, debajo del precio. -->
+          <span class="price-note buy-bar__offer"
+            ><strong>{{ transferPrice() }}</strong> por transferencia</span
+          >
+        } @else if (listPrice()) {
+          <span class="price-note buy-bar__offer"
+            ><s><span class="sr-only">Antes </span>{{ listPrice() }}</s></span
+          >
+        }
       </div>
       <button
         type="button"
@@ -56,7 +59,9 @@ export class BuyBarComponent {
   /** "Queen · Blanco". */
   readonly choice = input.required<string>();
   readonly price = input.required<string>();
-  /** Campaign (T131): the list price, struck through; "" without one. */
+  /** Transfer-only campaign (T132): what a transfer pays, "$ 3.315"; "" without one. */
+  readonly transferPrice = input("");
+  /** Campaign for every payment (T131): the list price, struck through; "" without one. */
   readonly listPrice = input("");
   readonly soldOut = input.required<boolean>();
   readonly disabled = input.required<boolean>();

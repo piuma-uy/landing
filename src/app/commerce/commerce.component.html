@@ -114,6 +114,7 @@
                   }}</span>
                   <strong class="reference">{{ t.reference }}</strong>
                 </div>
+
                 <dl class="bank-details">
                   <div>
                     <dt>Banco</dt>
@@ -623,6 +624,10 @@
                         Tus productos siguen reservados.
                       }
                     </p>
+                    @if (switchOffer(order); as offer) {
+                      <!-- T132: lo que queda el pedido si lo pasa a transferencia, antes de pasarlo. -->
+                      <p class="small">{{ offer }}</p>
+                    }
                     <div class="actions">
                       <button
                         class="btn btn--primary wide"

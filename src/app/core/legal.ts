@@ -162,7 +162,8 @@ export function legalDocs(
     title: "Términos y condiciones de compra",
     description:
       "Condiciones de compra en Piuma: quién vende, precios con impuestos, pagos, envíos, derecho de arrepentimiento y productos con defectos.",
-    updated,
+    // T132: «Precios» dice que puede haber un descuento por pagar por transferencia.
+    updated: "14 de diciembre de 2026",
     sections: [
       {
         title: "Quién vende",
@@ -174,7 +175,7 @@ export function legalDocs(
       {
         title: "Precios",
         paragraphs: [
-          "Los precios están en pesos uruguayos e incluyen IVA. El envío, si corresponde, se muestra aparte antes de confirmar y se suma al total. El precio es el mismo con tarjeta o con transferencia.",
+          "Los precios están en pesos uruguayos e incluyen IVA. El envío, si corresponde, se muestra aparte antes de confirmar y se suma al total. El precio de lista es el mismo con tarjeta o con transferencia. Cuando hay un descuento por pagar por transferencia, lo avisamos en la tienda con su fecha de fin y cada medio de pago muestra su total antes de confirmar.",
         ],
       },
       {
