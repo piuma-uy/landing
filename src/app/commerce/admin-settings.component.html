@@ -119,12 +119,14 @@
           }
         </div>
         <div class="field">
-          <label [for]="fieldId('campaign', 'label')">Texto del aviso</label>
+          <label [for]="fieldId('campaign', 'label')"
+            >Titular del aviso (opcional)</label
+          >
           <input
             name="label"
             maxlength="60"
             autocomplete="off"
-            [placeholder]="suggestedLabel(f.percent, f.appliesTo)"
+            [placeholder]="noticePreview(f, '').headline"
             [id]="fieldId('campaign', 'label')"
             [(ngModel)]="f.label"
             (blur)="touch('campaign', 'label', $any($event.target).value)"
@@ -132,8 +134,15 @@
             [attr.aria-describedby]="describedBy('campaign', 'label', true)"
           />
           <p class="hint" [id]="fieldId('campaign', 'label') + '-help'">
-            Una línea arriba de la tienda, con la fecha de fin al lado. Vacío,
-            dice «{{ suggestedLabel(f.percent, f.appliesTo) }}».
+            Vacío, la tienda lo escribe sola con el porcentaje y el mes. Así
+            se ve arriba de la tienda:
+          </p>
+          <!-- El mismo aviso que arma la tienda (T134): titular y segunda línea. -->
+          <p class="notice-preview">
+            <span class="notice-preview__headline">{{
+              noticePreview(f).headline
+            }}</span>
+            <span class="notice-preview__sub">{{ noticePreview(f).sub }}</span>
           </p>
           @if (problem("campaign", "label"); as m) {
             <p

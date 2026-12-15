@@ -32,34 +32,51 @@
   min-height: var(--header-bar);
 }
 
-// Aviso de la campaña (T132): una línea del propio encabezado, sobre su misma superficie, con un
-// filete debajo. Texto del cuerpo en su color; sólo la cifra ("15%") lleva el terracota. Nada de
-// franja de color ni mayúsculas: se lee como una nota de la tienda, no como un cartel.
+// Aviso de la campaña (T134, opción B): una franja beige arriba de la barra con un titular en la
+// tipografía de la marca y una segunda línea chica. Sin terracota ni mayúsculas. En el teléfono
+// van una debajo de la otra; desde la tablet, en una línea. Si el titular no entra (uno largo
+// escrito en el panel, un teléfono de 360 px) baja de línea: nunca se corta con puntos.
 .notice {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: var(--campaign-notice);
   margin: 0;
-  padding: 0 0.75rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--color-secondary);
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
-  // 13 px; en un teléfono angosto (360) baja hasta 12 para que la frase entre entera.
-  font-size: clamp(0.75rem, 3.4vw, 0.8125rem);
-  line-height: 1.25rem;
+  text-align: center;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
 
-  strong {
-    color: var(--color-primary-dark);
-    font-weight: 600;
+  @include from(v.$bp-md) {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 0.75rem;
+    padding-block: 0.75rem;
   }
 }
-// Una línea; si el texto no entra (letra grande, pantalla muy angosta) se corta con puntos.
-.notice__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.notice__headline {
+  font-family: var(--font-heading);
+  // 17 px; en 360 px baja a 16 para que el titular de siempre entre en una línea.
+  font-size: clamp(1rem, 4.4vw, 1.0625rem);
+  line-height: 1.5rem;
+
+  @include from(v.$bp-md) {
+    font-size: 1.1875rem; // 19px
+    line-height: 1.75rem;
+  }
+}
+.notice__sub {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-text-soft);
+
+  @include from(v.$bp-md) {
+    font-size: 0.8125rem;
+    line-height: 1.75rem;
+  }
 }
 
 // El logo es vertical (pluma sobre el nombre), así que se limita por altura

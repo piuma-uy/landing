@@ -65,19 +65,29 @@
                       <span class="type-card__material">{{ material }}</span>
                     }
                     <span class="type-card__meta">{{ variantCountLabel(type) }}</span>
-                    <span class="type-card__price">
-                      <span class="type-card__price-label">Desde</span>
-                      {{ formatPriceFrom(type) }}
-                    </span>
-                    @if (offerFrom(type); as offer) {
-                      <!-- Campaña (T131, T132): una línea debajo del precio, sin etiquetas. -->
-                      <span class="price-note type-card__offer">
-                        @if (offer.transfer) {
-                          Transferencia <strong>{{ offer.transfer }}</strong>
-                        } @else {
-                          <s><span class="sr-only">Antes </span>{{ offer.list }}</s>
-                          · {{ offer.percent }}% menos
-                        }
+                    @if (pricesFrom(type); as p) {
+                      <!-- Campaña (T134): los dos precios como renglones; el que conviene, relleno. -->
+                      <span class="type-card__prices price-rows">
+                        <span class="type-card__price-label">Desde</span>
+                        <span class="price-row">
+                          <span>{{ p.plainLabel }}</span>
+                          <strong>
+                            @if (p.struck) {
+                              <s>{{ p.plain }}</s>
+                            } @else {
+                              {{ p.plain }}
+                            }
+                          </strong>
+                        </span>
+                        <span class="price-row price-row--on">
+                          <span>{{ p.onLabel }}</span>
+                          <strong>{{ p.on }}</strong>
+                        </span>
+                      </span>
+                    } @else {
+                      <span class="type-card__price">
+                        <span class="type-card__price-label">Desde</span>
+                        {{ formatPriceFrom(type) }}
                       </span>
                     }
                   </span>

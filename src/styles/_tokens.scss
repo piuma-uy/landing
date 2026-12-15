@@ -18,6 +18,9 @@
   --color-surface: #ffffff; // tarjetas y superficies elevadas
   --color-text: #2f2c29; // gris oscuro (texto principal)
   --color-text-muted: #6e6862; // texto secundario
+  // Texto secundario sobre el beige (--color-secondary): el gris de arriba queda en 4,45:1 ahí;
+  // éste llega a 5,9:1 (T134).
+  --color-text-soft: #5c5650;
   --color-border: #e5dcd2;
 
   --color-success: #4f7a5b;
@@ -38,7 +41,7 @@
   // --- Layout -------------------------------------------------
   --container-max: 1200px;
   --header-bar: 68px;
-  // Aviso de la campaña de descuento (T131, T132): 0 sin campaña; html.has-campaign le da su alto.
+  // Aviso de la campaña de descuento (T134): 0 sin campaña; el encabezado le pone su alto real.
   --campaign-notice: 0px;
   --header-height: calc(var(--header-bar) + var(--campaign-notice));
   --radius-sm: 6px;

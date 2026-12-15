@@ -365,25 +365,53 @@
   margin: 0;
 }
 
-// Campaña (T132): debajo del precio, "$ 3.315 por transferencia" y, más chico, cuánto y hasta
-// cuándo. Acá el importe sí lleva el terracota: es la cifra que decide la compra.
-.detail__prices {
+// Campaña (T134): los dos precios lado a lado en un bloque con filete; el que conviene (por
+// transferencia, o con el descuento) va relleno en beige. Ocupa el ancho de la ficha en el
+// teléfono, así la disponibilidad queda debajo.
+.price-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1 1 100%;
+  max-width: 27.5rem;
+  margin-bottom: 0.25rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-variant-numeric: tabular-nums;
+}
+.price-compare__cell {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
 }
-.detail__offer {
-  display: flex;
-  flex-direction: column;
-}
-.detail__offer-price {
-  font-size: 0.9375rem; // 15px
-  line-height: 1.5rem;
-  color: var(--color-text);
+.price-compare__cell--on {
+  background: var(--color-secondary);
 
-  strong {
-    color: var(--color-primary-dark);
+  .price-compare__price {
+    font-weight: 600;
   }
+}
+.price-compare__label {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.price-compare__price {
+  margin-block: 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 2rem;
+
+  s {
+    color: var(--color-text-muted);
+    text-decoration-thickness: 1px;
+  }
+}
+.price-compare__note {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-text-soft);
 }
 
 .detail__actions {

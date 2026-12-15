@@ -11,8 +11,9 @@ import {
 export const PERCENT_MIN = 1;
 export const PERCENT_MAX = 90;
 export const LABEL_MAX = 60;
-/** The notice the panel suggests: "15% menos pagando por transferencia", or "15% menos en toda la
- * tienda" for a campaign on every payment. Plain words, no capitals. */
+/** The text stored for a campaign nobody named: "15% menos pagando por transferencia", or "15%
+ * menos en toda la tienda" for a campaign on every payment (mails and the history say it). The
+ * shop recognises it (campaign.ts isSuggestedLabel) and writes its own headline. */
 export const suggestedLabel = (
   percent: number,
   appliesTo: CampaignScope = "all",
@@ -20,15 +21,6 @@ export const suggestedLabel = (
   appliesTo === "transfer"
     ? `${percent}% menos pagando por transferencia`
     : `${percent}% menos en toda la tienda`;
-/** The texts a campaign's label may carry without anybody having typed them: the suggestion of
- * either scope (and T131's). Changing the scope replaces them with the new suggestion. */
-export const isSuggestedLabel = (label: string, percent: number) =>
-  [
-    "",
-    suggestedLabel(percent, "all"),
-    suggestedLabel(percent, "transfer"),
-    `${percent}% OFF en toda la tienda`,
-  ].includes(label.trim());
 /** "A quién se aplica": the two scopes as the panel offers them. */
 export const SCOPES: { value: CampaignScope; label: string; hint: string }[] = [
   {

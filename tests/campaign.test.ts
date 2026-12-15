@@ -1,21 +1,21 @@
-// T131, T132: campaign discount in the storefront and the panel. Prices come from the API; these
-// are the helpers around them (the notice and its parts, the scope, Montevideo dates, status, the
-// panel's preview, form, what each payment method pays).
+// T131, T132, T134: campaign discount in the storefront and the panel. Prices come from the API;
+// these are the helpers around them (the notice's headline and second line, the scope, Montevideo
+// dates, status, the panel's preview, form, what each payment method pays).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   discountText,
   endsText,
-  noticeParts,
-  offerNote,
+  isSuggestedLabel,
+  noticeText,
   orderDiscount,
   savingsOf,
   transferOnly,
+  untilText,
 } from "../src/app/commerce/campaign.ts";
 import {
   campaignState,
   fromLocalInput,
-  isSuggestedLabel,
   previewMinor,
   scopeLabel,
   SCOPES,
@@ -40,7 +40,7 @@ import type {
   Quote,
 } from "../src/app/commerce/commerce.service.ts";
 
-test("notice: the label, the last day in Montevideo and the figure apart", () => {
+test("notice: headline and second line written from the campaign (T134)", () => {
   // Ends at midnight of 1/1 in Montevideo (03:00 UTC): the last day is 31/12.
   assert.equal(endsText("2027-01-01T03:00:00.000Z"), "hasta el 31/12");
   assert.equal(
@@ -49,30 +49,89 @@ test("notice: the label, the last day in Montevideo and the figure apart", () =>
   );
   assert.equal(endsText(null), "");
   assert.equal(endsText("no"), "");
+  assert.equal(untilText("2027-01-01T03:00:00.000Z"), "Hasta el 31/12");
+  assert.equal(untilText(null), "");
   const december = {
     percent: 15,
     label: "15% menos pagando por transferencia",
     appliesTo: "transfer" as const,
     endsAt: "2027-01-01T03:00:00.000Z",
   };
-  // Only the figure carries the accent; the three parts read as one sentence.
-  assert.deepEqual(noticeParts(december), {
-    before: "",
-    figure: "15%",
-    after: " menos pagando por transferencia · hasta el 31/12",
+  const at = (iso: string) => Date.parse(iso);
+  // The December campaign, seen in December: the month, the percentage and how to get it; below,
+  // its last day and what a card pays.
+  assert.deepEqual(noticeText(december, at("2026-12-14T15:00:00-03:00")), {
+    headline: "En diciembre, 15% menos por transferencia",
+    sub: "Hasta el 31/12 · con tarjeta, el precio de lista",
   });
+  // Montevideo's month, not UTC's: 31/12 at 22:00 is already January in UTC.
+  assert.equal(
+    noticeText(december, at("2026-12-31T22:00:00-03:00")).headline,
+    "En diciembre, 15% menos por transferencia",
+  );
+  // Its last day is in a later month than today's (announced in November): no month.
+  assert.deepEqual(noticeText(december, at("2026-11-28T10:00:00-03:00")), {
+    headline: "15% menos por transferencia",
+    sub: "Hasta el 31/12 · con tarjeta, el precio de lista",
+  });
+  // The same month of another year is not "this month".
+  assert.equal(
+    noticeText(
+      { ...december, endsAt: "2028-01-01T03:00:00.000Z" },
+      at("2026-12-14T15:00:00-03:00"),
+    ).headline,
+    "15% menos por transferencia",
+  );
+  // Without an end: no month and no date.
   assert.deepEqual(
-    noticeParts({ percent: 20, label: "Diciembre: 20% menos", endsAt: null }),
+    noticeText({ ...december, endsAt: null }, at("2026-12-14T15:00:00-03:00")),
     {
-      before: "Diciembre: ",
-      figure: "20%",
-      after: " menos",
+      headline: "15% menos por transferencia",
+      sub: "Con tarjeta, el precio de lista",
     },
   );
-  // A label that does not say the percentage is plain text.
+  // Ending in the middle of a day: that day is the last one, with its hour.
   assert.deepEqual(
-    noticeParts({ percent: 15, label: "Fiestas en Piuma", endsAt: null }),
-    { before: "Fiestas en Piuma", figure: "", after: "" },
+    noticeText(
+      { ...december, endsAt: "2026-12-20T21:00:00.000Z" },
+      at("2026-12-14T15:00:00-03:00"),
+    ),
+    {
+      headline: "En diciembre, 15% menos por transferencia",
+      sub: "Hasta el 20/12 a las 18:00 · con tarjeta, el precio de lista",
+    },
+  );
+  // A campaign for every payment says so in both lines.
+  assert.deepEqual(
+    noticeText(
+      { percent: 20, label: "20% menos en toda la tienda", endsAt: "2027-02-01T03:00:00.000Z" },
+      at("2027-01-10T12:00:00-03:00"),
+    ),
+    {
+      headline: "En enero, 20% menos en toda la tienda",
+      sub: "Hasta el 31/01 · con tarjeta o por transferencia",
+    },
+  );
+  // A suggestion left from another percentage (or T131's) still gets the real percentage.
+  for (const label of [
+    "10% menos pagando por transferencia",
+    "15% OFF en toda la tienda",
+    "",
+  ])
+    assert.equal(
+      noticeText({ ...december, label }, at("2026-12-14T15:00:00-03:00")).headline,
+      "En diciembre, 15% menos por transferencia",
+    );
+  // A headline the administrator typed is shown as it is; the second line stays.
+  assert.deepEqual(
+    noticeText(
+      { ...december, label: " Fiestas en Piuma: 15% menos por transferencia " },
+      at("2026-12-14T15:00:00-03:00"),
+    ),
+    {
+      headline: "Fiestas en Piuma: 15% menos por transferencia",
+      sub: "Hasta el 31/12 · con tarjeta, el precio de lista",
+    },
   );
   assert.equal(
     startsText("2026-12-15T03:00:00.000Z"),
@@ -86,9 +145,7 @@ test("notice: the label, the last day in Montevideo and the figure apart", () =>
   assert.equal(transferOnly(null), false);
   assert.equal(discountText(december), "15% menos por transferencia");
   assert.equal(discountText({ percent: 15 }), "15% menos");
-  assert.equal(offerNote(december), "15% menos · hasta el 31/12");
-  assert.equal(offerNote({ ...december, endsAt: null }), "15% menos");
-  // What the panel suggests for each scope, in plain words.
+  // What the panel stores for a campaign nobody named, for each scope.
   assert.equal(suggestedLabel(20), "20% menos en toda la tienda");
   assert.equal(
     suggestedLabel(15, "transfer"),
@@ -103,14 +160,13 @@ test("notice: the label, the last day in Montevideo and the figure apart", () =>
       ["transfer", "Sólo transferencia"],
     ],
   );
-  // A suggestion (of either scope, or T131's) is replaced when the scope changes; a text somebody
-  // typed is not.
-  assert.equal(isSuggestedLabel("", 15), true);
-  assert.equal(isSuggestedLabel("15% OFF en toda la tienda", 15), true);
-  assert.equal(isSuggestedLabel(" 15% menos en toda la tienda ", 15), true);
-  assert.equal(isSuggestedLabel("15% menos pagando por transferencia", 15), true);
-  assert.equal(isSuggestedLabel("15% menos pagando por transferencia", 20), false);
-  assert.equal(isSuggestedLabel("Fiestas en Piuma", 15), false);
+  // A text nobody typed: empty, or a suggestion of either scope (or T131's) with any percentage.
+  assert.equal(isSuggestedLabel(""), true);
+  assert.equal(isSuggestedLabel("15% OFF en toda la tienda"), true);
+  assert.equal(isSuggestedLabel(" 15% menos en toda la tienda "), true);
+  assert.equal(isSuggestedLabel("20% menos pagando por transferencia"), true);
+  assert.equal(isSuggestedLabel("15% menos por transferencia en diciembre"), false);
+  assert.equal(isSuggestedLabel("Fiestas en Piuma"), false);
 });
 
 test("each payment method pays its own total (T132)", () => {
@@ -302,6 +358,30 @@ test("Configuración → Campaña: form, problems and the PUT body", () => {
     sectionStatus("campaign", sf, String),
     "En curso · 15% · sólo transferencia",
   );
+  // T134: the stored suggestion comes back as an empty field (the shop writes the headline); a
+  // suggestion left from another percentage or scope is stored again as this campaign's; a
+  // headline somebody typed is kept as it is.
+  const stored = sectionForm("campaign", december);
+  assert.equal(stored.label, "");
+  assert.equal(
+    applySection("campaign", { ...stored, percent: 20 }, december).campaign!.label,
+    "20% menos pagando por transferencia",
+  );
+  assert.equal(
+    applySection(
+      "campaign",
+      { ...stored, label: "15% menos en toda la tienda" },
+      december,
+    ).campaign!.label,
+    "15% menos pagando por transferencia",
+  );
+  const custom = applySection(
+    "campaign",
+    { ...stored, label: " Fiestas en Piuma " },
+    december,
+  );
+  assert.equal(custom.campaign!.label, "Fiestas en Piuma");
+  assert.equal(sectionForm("campaign", custom).label, "Fiestas en Piuma");
   // Without limits the API gets null (no limit).
   const open = applySection(
     "campaign",

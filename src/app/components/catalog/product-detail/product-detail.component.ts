@@ -30,7 +30,7 @@ import {
   sizeSoldOut,
   stockLabel,
 } from "../../../core/product-info";
-import { offerNote } from "../../../commerce/campaign";
+import { untilText } from "../../../commerce/campaign";
 
 @Component({
   selector: "app-product-detail",
@@ -172,24 +172,47 @@ export class ProductDetailComponent {
   );
 
   /**
-   * The line under the price while a campaign runs (T131, T132), for the chosen size and color:
-   * what a transfer pays ("$ 3.315 por transferencia") with a transfer-only campaign, or the list
-   * price to strike with one for every payment; `note` says how much and until when ("15% menos ·
-   * hasta el 31/12"). Null without a discount. The figures are the API's.
+   * The two prices of the chosen size and color while a campaign runs (T134). Transfer-only:
+   * "Con tarjeta $ 3.900" beside "Por transferencia $ 3.315". Every payment: "Antes $ 3.900"
+   * (struck) beside "Con 15% menos $ 3.315". `saved` is the difference between those two prices
+   * of the API and `until` the campaign's last day. Null without a discount.
    */
   readonly offer = computed(() => {
     const campaign = this.shop.selling() ? this.shop.campaign() : null;
     const color = this.activeColor();
+    const price = this.variant().priceByColor?.[color];
     const transfer = this.variant().transferPriceByColor?.[color];
     const list = this.variant().listPriceByColor?.[color];
-    const other = transfer ?? list;
-    return campaign && other !== undefined
+    if (!campaign || price === undefined) return null;
+    const pesos = (minor: number) => this.pesos(minor / 100);
+    const until = untilText(campaign.endsAt);
+    return transfer !== undefined
       ? {
-          transfer: transfer === undefined ? "" : this.pesos(transfer / 100),
-          list: transfer === undefined ? this.pesos(other / 100) : "",
-          note: offerNote(campaign),
+          plainLabel: "Con tarjeta",
+          plainShort: "Con tarjeta",
+          plain: pesos(price),
+          plainNote: "Precio de lista",
+          struck: false,
+          onLabel: "Por transferencia",
+          onShort: "Transferencia",
+          on: pesos(transfer),
+          saved: pesos(price - transfer),
+          until,
         }
-      : null;
+      : list !== undefined
+        ? {
+            plainLabel: "Antes",
+            plainShort: "Antes",
+            plain: pesos(list),
+            plainNote: "Precio de lista",
+            struck: true,
+            onLabel: `Con ${campaign.percent}% menos`,
+            onShort: `${campaign.percent}% menos`,
+            on: pesos(price),
+            saved: pesos(list - price),
+            until,
+          }
+        : null;
   });
 
   readonly whatsappLink = computed(() =>

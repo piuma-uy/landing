@@ -230,13 +230,12 @@ export class CatalogComponent {
   }
 
   /**
-   * The line under "Desde $ X" while a campaign runs (T131, T132), for the option that price is
-   * of: what a transfer pays for it ("Transferencia $ 3.315", short enough for a phone's two
-   * columns) with a transfer-only campaign,
-   * or its list price to strike ("$ 3.900 · 15% menos") with one for every payment. Null when
-   * that option has no discount. Every figure is the API's (catalog-adapter).
+   * The card's two price rows while a campaign runs (T134), for the option "Desde" is of. With a
+   * transfer-only campaign: "Con tarjeta $ 3.900" and, filled, "Transferencia $ 3.315". With one
+   * for every payment: "Antes $ 3.900" (struck) and, filled, "15% menos $ 3.315". Null when that
+   * option has no discount. Every figure is the API's (catalog-adapter).
    */
-  offerFrom(type: ProductType): { transfer?: string; list?: string; percent: number } | null {
+  pricesFrom(type: ProductType) {
     const campaign = this.campaign();
     if (!campaign) return null;
     let price = Infinity;
@@ -250,11 +249,23 @@ export class CatalogComponent {
         transfer = variant.transferPriceByColor?.[color];
         list = variant.listPriceByColor?.[color];
       }
-    const { percent } = campaign;
+    const pesos = (minor: number) => this.pesos(type, minor / 100);
     return transfer !== undefined
-      ? { transfer: this.pesos(type, transfer / 100), percent }
+      ? {
+          plainLabel: 'Con tarjeta',
+          plain: pesos(price),
+          struck: false,
+          onLabel: 'Transferencia',
+          on: pesos(transfer),
+        }
       : list !== undefined
-        ? { list: this.pesos(type, list / 100), percent }
+        ? {
+            plainLabel: 'Antes',
+            plain: pesos(list),
+            struck: true,
+            onLabel: `${campaign.percent}% menos`,
+            on: pesos(price),
+          }
         : null;
   }
 

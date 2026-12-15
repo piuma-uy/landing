@@ -57,13 +57,43 @@
   font-weight: 600;
 }
 
-// Campaña (T132): el otro precio en una línea, sin agrandar la barra más de lo necesario.
-.buy-bar__offer {
-  overflow: hidden;
-  font-size: 0.75rem; // 12px
-  line-height: 1rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+// Campaña (T134): los dos precios en dos celdas chicas; la que conviene, rellena en beige.
+.buy-bar__pair {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.buy-bar__cell {
+  display: flex;
+  flex-direction: column;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+
+  small {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--color-text-soft);
+  }
+  strong {
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+  s {
+    color: var(--color-text-muted);
+    text-decoration-thickness: 1px;
+  }
+}
+.buy-bar__cell--on {
+  background: var(--color-secondary);
+
+  strong {
+    font-weight: 600;
+  }
 }
 
 .buy-bar__cta {

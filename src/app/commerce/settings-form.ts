@@ -21,7 +21,11 @@ import {
   suggestedLabel,
   toLocalInput,
 } from "./campaign-panel";
-import type { CampaignScope, CampaignSettings } from "./campaign";
+import {
+  isSuggestedLabel,
+  type CampaignScope,
+  type CampaignSettings,
+} from "./campaign";
 
 export type SectionId = "pay" | "contact" | "shipping" | "limits" | "campaign";
 /** Field → what to fix, in the words Piuma reads under the field. */
@@ -164,7 +168,9 @@ export function sectionForm(id: SectionId, s: Settings) {
       return {
         enabled: c.enabled,
         percent: c.percent,
-        label: c.label,
+        // A text nobody typed (the suggestion stored when the field was left empty) shows as an
+        // empty field: the shop writes the headline itself.
+        label: isSuggestedLabel(c.label) ? "" : c.label,
         ...(c.appliesTo ? { appliesTo: c.appliesTo } : {}),
         startsAt: toLocalInput(c.startsAt),
         endsAt: toLocalInput(c.endsAt),
@@ -243,8 +249,11 @@ export function applySection<K extends SectionId>(
     next.campaign = {
       enabled: f.enabled,
       percent,
-      // An empty text gets the suggested one: "15% menos pagando por transferencia".
-      label: f.label.trim() || suggestedLabel(percent, f.appliesTo),
+      // An empty text (or a suggestion left from another percentage or scope) is stored as this
+      // campaign's suggestion: "15% menos pagando por transferencia".
+      label: isSuggestedLabel(f.label)
+        ? suggestedLabel(percent, f.appliesTo)
+        : f.label.trim(),
       ...(f.appliesTo ? { appliesTo: f.appliesTo } : {}),
       ...(startsAt ? { startsAt } : {}),
       ...(endsAt ? { endsAt } : {}),

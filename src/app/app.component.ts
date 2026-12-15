@@ -38,6 +38,13 @@ import { WhatsappFabComponent } from "./shared/whatsapp-fab/whatsapp-fab.compone
     WhatsappFabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Lugar del contacto mientras llega su chunk: el alto de una pantalla chica, así el pie no salta.
+  styles: `
+    .contact-placeholder {
+      display: block;
+      min-height: 60vh;
+    }
+  `,
   template: `
     <app-header />
     <main>
@@ -62,7 +69,13 @@ import { WhatsappFabComponent } from "./shared/whatsapp-fab/whatsapp-fab.compone
         <app-hero />
         <app-catalog />
         <app-about />
-        <app-contact />
+        <!-- Al final del inicio y con su formulario (@angular/forms, ~60 kB): se carga cuando el
+             navegador queda libre o al acercarse (T134). El ancla #contacto existe desde el principio. -->
+        @defer (on idle; on viewport) {
+          <app-contact />
+        } @placeholder {
+          <section id="contacto" class="contact-placeholder"></section>
+        }
       }
     </main>
     <app-footer />

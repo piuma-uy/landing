@@ -133,7 +133,9 @@
                 >
               }
               @if (shop.transferEnabled()) {
-                <label class="pay-option"
+                <label
+                  class="pay-option"
+                  [class.pay-option--on]="!!optionTotals()?.saved"
                   ><input
                     type="radio"
                     name="payWith"
@@ -150,9 +152,13 @@
                         <span class="pay-option__total">{{ o.transfer }}</span>
                       }
                     </span>
-                    @if (optionTotals()?.offer; as offer) {
-                      <!-- Campaña sólo por transferencia (T132): cuánto, cuánto ahorra y hasta cuándo. -->
-                      <small class="pay-option__offer">{{ offer }}</small>
+                    @if (optionTotals(); as o) {
+                      @if (o.saved) {
+                        <!-- Campaña sólo por transferencia (T134): cuánto ahorra, cuánto y hasta cuándo. -->
+                        <small class="pay-option__offer"
+                          ><strong>{{ o.saved }}</strong>{{ o.note }}</small
+                        >
+                      }
                     }
                     <small
                       >Te damos los datos al confirmar. Reservamos tu pedido por
@@ -257,8 +263,8 @@
               <dd>{{ s.products }}</dd>
             </div>
             @if (s.discount; as d) {
-              <!-- Campaña (T131, T132): el descuento del medio de pago elegido, en su renglón. -->
-              <div class="discount">
+              <!-- Campaña (T134): el descuento del medio de pago elegido, en su renglón relleno. -->
+              <div class="discount price-row price-row--on">
                 <dt>{{ d.label }}</dt>
                 <dd>{{ d.amount }}</dd>
               </div>
@@ -281,8 +287,11 @@
           }
         </dl>
         <!-- Fuera de la lista: un <dl> sólo lleva pares de término y valor. -->
-        @if (priceHint(); as hint) {
-          <p class="totals__note totals__hint">{{ hint }}</p>
+        @if (otherPrice(); as o) {
+          <!-- El otro precio (T134): el mismo renglón relleno que en tarjetas y ficha. -->
+          <p class="totals__other price-row price-row--on">
+            <span>{{ o.label }}</span><strong>{{ o.amount }}</strong>
+          </p>
         }
         @if (!shop.quote()) {
           <p class="totals__note">El envío o retiro se elige en Entrega.</p>

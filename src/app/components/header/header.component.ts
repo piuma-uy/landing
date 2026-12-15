@@ -1,13 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   HostListener,
   computed,
   effect,
   signal,
   inject,
+  viewChild,
 } from "@angular/core";
-import { noticeParts } from "../../commerce/campaign";
+import { noticeText } from "../../commerce/campaign";
 import { CommerceService } from "../../commerce/commerce.service";
 import { SITE_CONFIG } from "../../core/site-config";
 import { SocialLinksComponent } from "../../shared/social-links/social-links.component";
@@ -28,20 +30,34 @@ export class HeaderComponent {
 
   readonly navLinks = [{ label: "Catálogo", fragment: "catalogo" }];
   /**
-   * The campaign's notice (T131, T132): "15% menos pagando por transferencia · hasta el 31/12",
-   * from GET /products, in parts so only the figure carries the accent. A line of the header
-   * itself, on every screen; `has-campaign` on <html> makes --header-height count it, so every
-   * page that leaves room for the header leaves room for it too.
+   * The campaign's notice (T134): a beige band above the bar, on every screen, with a headline
+   * ("En diciembre, 15% menos por transferencia") and a second line ("Hasta el 31/12 · con
+   * tarjeta, el precio de lista"), both written from the campaign of GET /products.
    */
   readonly notice = computed(() => {
     const campaign = this.shop.selling() ? this.shop.campaign() : null;
-    return campaign ? noticeParts(campaign) : null;
+    return campaign ? noticeText(campaign, Date.now()) : null;
   });
+  private readonly band = viewChild<ElementRef<HTMLElement>>("band");
 
   constructor() {
-    effect(() =>
-      document.documentElement.classList.toggle("has-campaign", !!this.notice()),
+    // The band is as tall as its text needs (one line each on most screens, more with a long
+    // headline on a narrow phone): its real height goes to --campaign-notice, which
+    // --header-height adds, so every page that leaves room for the header leaves room for it.
+    const root = document.documentElement.style;
+    const sized = new ResizeObserver(([entry]) =>
+      root.setProperty(
+        "--campaign-notice",
+        (entry!.target as HTMLElement).offsetHeight + "px",
+      ),
     );
+    effect((onCleanup) => {
+      const band = this.band()?.nativeElement;
+      if (band) {
+        sized.observe(band);
+        onCleanup(() => sized.unobserve(band));
+      } else root.removeProperty("--campaign-notice");
+    });
   }
 
   toggleMenu(): void {

@@ -144,11 +144,10 @@
   }
 }
 
-// Campaña (T131, T132): debajo de lo comprado, por qué el total es menor que la lista.
+// Campaña (T134): debajo de lo comprado, por qué el total es menor que la lista. El renglón
+// relleno de toda la tienda, con el texto alineado a las líneas de arriba.
 .discount {
-  margin: 0.75rem 0 0;
+  margin: 0.75rem -0.5rem 0;
   font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
