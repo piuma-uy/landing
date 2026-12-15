@@ -303,6 +303,27 @@ textarea {
     font-weight: 400;
   }
 }
+// Campaña (T134): el aviso como lo arma la tienda, con su misma franja beige y su tipografía.
+.notice-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  text-align: center;
+}
+.notice-preview__headline {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+.notice-preview__sub {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-text-soft);
+}
 // Campaña (T131): en qué estado queda y el ejemplo del descuento.
 .campaign-state {
   margin: 0 0 var(--space-sm);

@@ -12,7 +12,7 @@ import { MAX_UNITS } from "../cart";
 import { WhatsappService } from "../../services/whatsapp.service";
 import { WhatsappIconComponent } from "../../shared/whatsapp-icon/whatsapp-icon.component";
 import { orderProgress } from "../order-progress";
-import { orderDiscount } from "../campaign";
+import { capitalized, orderDiscount } from "../campaign";
 
 import { PHOTO_SIZES, photoSrcset } from "../../core/photos";
 
@@ -251,8 +251,11 @@ export class OrderProgressComponent {
       }
     </ul>
     @if (saved(); as s) {
-      <!-- T131, T132: comprado con la campaña; los precios de arriba ya son los cobrados. -->
-      <p class="saved">{{ s }}</p>
+      <!-- Comprado con la campaña (T134): el renglón relleno de toda la tienda; los precios de
+           arriba ya son los cobrados. -->
+      <p class="saved price-row price-row--on">
+        <span>{{ s.label }}</span><strong>{{ s.amount }}</strong>
+      </p>
     }
   `,
   styles: `
@@ -285,10 +288,8 @@ export class OrderProgressComponent {
       white-space: nowrap;
     }
     .saved {
-      margin: -0.5rem 0 1rem;
+      margin: -0.5rem -0.5rem 1rem;
       font-size: 0.8125rem;
-      line-height: 1.25rem;
-      color: var(--color-text-muted);
       font-variant-numeric: tabular-nums;
     }
   `,
@@ -298,14 +299,17 @@ export class OrderLinesComponent {
   readonly thumb = PHOTO_SIZES.thumb;
   readonly shop = inject(CommerceService);
   readonly order = input.required<Order>();
-  /** "Ahorraste $ 585 · 15% menos por transferencia" for an order priced with a campaign
-   * (T131, T132). */
+  /** "15% menos por transferencia · Ahorraste $ 585" for an order priced with a campaign
+   * (T131, T132), as the label and the amount of one row. */
   readonly saved = computed(() => {
     const o = this.order();
     const d = orderDiscount(o);
     return d
-      ? `Ahorraste ${this.shop.money(d.savedMinor, o.currency)} · ${d.text}`
-      : "";
+      ? {
+          label: capitalized(d.text),
+          amount: `Ahorraste ${this.shop.money(d.savedMinor, o.currency)}`,
+        }
+      : null;
   });
   /** Foto de un SKU que sigue en el catálogo. */
   imageOf(sku: string) {
@@ -379,8 +383,10 @@ export class ReceiptThanksComponent {
       }
     </ul>
     @if (discount(); as d) {
-      <!-- Campaña (T131, T132): los importes de arriba ya tienen el descuento. -->
-      <p class="discount">{{ d }}</p>
+      <!-- Campaña (T134): los importes de arriba ya tienen el descuento; acá, cuánto fue. -->
+      <p class="discount price-row price-row--on">
+        <span>{{ d.label }}</span><strong>{{ d.amount }}</strong>
+      </p>
     }
     <p class="help">
       ¿Alguna duda con tu pedido?
@@ -398,13 +404,17 @@ export class ReceiptNextComponent {
   private readonly whatsapp = inject(WhatsappService);
   readonly order = input.required<Order>();
   readonly steps = input<string[]>([]);
-  /** "Con 15% menos por transferencia · ahorrás $ 585" for an order priced with a campaign. */
+  /** "15% menos por transferencia · Ahorrás $ 585" for an order priced with a campaign, as the
+   * label and the amount of one row. */
   readonly discount = computed(() => {
     const o = this.order();
     const d = orderDiscount(o);
     return d
-      ? `Con ${d.text} · ahorrás ${this.shop.money(d.savedMinor, o.currency)}`
-      : "";
+      ? {
+          label: capitalized(d.text),
+          amount: `Ahorrás ${this.shop.money(d.savedMinor, o.currency)}`,
+        }
+      : null;
   });
   /** Referencia con la que Piuma conoce el pedido: la de la transferencia o el id corto. */
   readonly helpLink = computed(() => {

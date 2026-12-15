@@ -189,6 +189,7 @@ input.ng-invalid.ng-touched {
   margin: 0 0 1.25rem;
   padding: 0;
   border: 0;
+  font-variant-numeric: tabular-nums;
 }
 .pay-option {
   display: flex;
@@ -218,7 +219,7 @@ input.ng-invalid.ng-touched {
   min-width: 0;
 }
 // Nombre del medio y, con una campaña sólo por transferencia (T132), lo que se paga con él: el
-// total a la derecha, en la misma línea, con cifras tabulares para que los dos se comparen.
+// total a la derecha, en la tipografía de los precios, para comparar los dos de un vistazo (T134).
 .pay-option__head {
   display: grid;
   // El nombre baja de línea si hace falta; los dos totales quedan en una misma columna.
@@ -228,7 +229,9 @@ input.ng-invalid.ng-touched {
   font-weight: 600;
 }
 .pay-option__total {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 .pay-option small {
@@ -239,11 +242,21 @@ input.ng-invalid.ng-touched {
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
-// El único acento del paso: cuánto menos se paga por transferencia y hasta cuándo.
-.pay-option small.pay-option__offer {
-  color: var(--color-primary-dark);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+// El lado de la transferencia (T134): relleno en beige, como en tarjetas y ficha, elegida o no;
+// la elección la dicen el borde y el punto. Sobre el beige el texto chico va un tono más oscuro.
+.pay-option--on,
+.pay-option--on:has(input:checked) {
+  background: var(--color-secondary);
+
+  small {
+    color: var(--color-text-soft);
+  }
+}
+// "Ahorrás $ 585" y, debajo, "15% menos · hasta el 31/12".
+.pay-option__offer strong {
+  display: block;
+  color: var(--color-text);
+  font-weight: 600;
 }
 
 // --- Order summary ------------------------------------------------
@@ -391,17 +404,22 @@ app-cart-lines {
     font-weight: 600;
   }
 }
-// Campaña (T131, T132): el descuento es un renglón más de la cuenta, con las cifras alineadas.
+// Campaña (T134): las cifras de la cuenta alineadas; el descuento y "el otro precio" son el
+// renglón relleno de toda la tienda, a la medida de esta lista y con el texto alineado al resto.
 .totals dd {
   font-variant-numeric: tabular-nums;
 }
-.totals .discount dd {
-  white-space: nowrap;
+.totals .discount,
+.totals__other {
+  margin-inline: -0.5rem;
+  font-size: 0.9rem;
+  line-height: inherit;
 }
-// "Por transferencia pagás $ 3.315": el precio que no se está viendo, en texto del cuerpo.
-.totals__hint {
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
+.totals .discount {
+  margin-block: 0.25rem 0.5rem;
+}
+.totals__other {
+  margin-top: 0.5rem;
 }
 
 .totals__note {

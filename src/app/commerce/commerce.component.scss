@@ -310,6 +310,19 @@ details p {
   font-family: var(--font-heading);
   font-size: 1.5rem;
 }
+// Tarjeta rechazada (T134): los dos precios del pedido antes de pasarlo a transferencia.
+.switch-offer {
+  margin: 1rem -0.5rem;
+
+  .price-row {
+    font-size: 0.9rem;
+  }
+}
+.switch-offer__note {
+  margin: 0.25rem 0.5rem 0;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
 // Sobre el beige el gris de .muted queda en 4,45:1: "Monto exacto" y "Referencia" van en el
 // color del texto (T132, el monto a transferir es lo que más se lee de esta pantalla).
 .transfer-amount .muted {

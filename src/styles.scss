@@ -336,28 +336,49 @@ legend {
   border: 0;
 }
 
-// Campaña de descuento (T131, T132). Un solo gesto en toda la tienda: debajo del precio, una
-// línea chica del cuerpo con el otro precio ("$ 3.315 por transferencia", o el de lista tachado).
-// Sin etiquetas de color ni franjas: el precio principal no cambia de lugar ni de tamaño.
-.price-note {
-  display: block;
+// Campaña de descuento (T134, opción B "precios lado a lado"). En toda la tienda los dos precios
+// van como un par de renglones: etiqueta a la izquierda, monto a la derecha; el renglón que
+// conviene (transferencia, o el precio con descuento) va relleno en beige. Sin terracota en el
+// texto, sin etiquetas sobre las fotos.
+.price-rows {
+  display: grid;
+  gap: 0.25rem;
   margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.price-row {
+  display: flex;
+  // Un monto que no entra al lado de su etiqueta (precio largo, tarjeta muy angosta) baja de línea.
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
   font-family: var(--font-body);
-  font-size: 0.8125rem; // 13px
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.25rem;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
 
-  // El importe: texto principal; el acento queda para la ficha y el checkout.
-  strong {
-    color: var(--color-text);
-    font-weight: 600;
+  strong,
+  dd {
+    margin: 0 0 0 auto;
+    font-weight: 500;
+    white-space: nowrap;
   }
   s {
+    color: var(--color-text-muted);
+    font-weight: 400;
     text-decoration-thickness: 1px;
   }
 }
-html.has-campaign {
-  --campaign-notice: 2rem; // 32px
+.price-row--on {
+  background: var(--color-secondary);
+
+  strong,
+  dd {
+    font-weight: 600;
+  }
 }

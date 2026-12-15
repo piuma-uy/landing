@@ -224,7 +224,50 @@
   }
 }
 
-// Campaña (T132): la línea del otro precio, pegada al precio de la tarjeta.
-.type-card__offer {
-  margin-top: 0.125rem;
+// Campaña (T134): "Desde" y los dos renglones de precio al pie de la tarjeta. Los renglones se
+// salen 8 px del texto hacia los lados, así las etiquetas quedan alineadas con el nombre y los
+// dos entran en la grilla de dos columnas del teléfono.
+.type-card__prices {
+  margin: auto -0.5rem 0;
+  padding-top: var(--space-xs);
+
+  .type-card__price-label {
+    padding-inline: 0.5rem;
+    line-height: 1rem;
+  }
+  strong {
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+  }
+  // Tarjetas anchas (tablet y escritorio): los dos precios lado a lado, como en la ficha, con
+  // la etiqueta arriba y el monto debajo; en un renglón quedarían en las dos puntas.
+  @include from(v.$bp-md) {
+    grid-template-columns: 1fr 1fr;
+
+    .type-card__price-label {
+      grid-column: 1 / -1;
+    }
+    .price-row {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-block: 0.375rem;
+    }
+    strong {
+      margin: 0;
+      font-size: 1.125rem;
+      line-height: 1.5rem;
+    }
+  }
+  // Teléfonos de 360 px: dos columnas de 124 px de texto. Un punto menos de letra y de aire
+  // para que "Transferencia" y su monto sigan en un renglón.
+  @media (max-width: 379px) {
+    .price-row {
+      gap: 0 0.25rem;
+      padding-inline: 0.375rem;
+      font-size: 0.71875rem;
+    }
+    .type-card__price-label {
+      padding-inline: 0.375rem;
+    }
+  }
 }

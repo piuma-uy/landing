@@ -1,5 +1,5 @@
-// Campaign discount (T131, T132): what the storefront shows of it (the panel's helpers are in
-// campaign-panel.ts, outside the initial bundle).
+// Campaign discount (T131, T132; the look is T134's "precios lado a lado"): what the storefront
+// shows of it (the panel's helpers are in campaign-panel.ts, outside the initial bundle).
 // The API applies it (piuma-backend src/campaign.ts, invariant 22): every price the shop shows or
 // charges comes from GET /products, POST /cart/quote and the order. Framework-free so node --test
 // can load it (tests/campaign.test.ts).
@@ -56,31 +56,84 @@ export function endsText(endsAt: string | null | undefined) {
   }
   return `hasta el ${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} a las ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
+const MONTHS = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+/** The last day the campaign runs, in Montevideo: the day before when it ends at midnight. */
+const lastDay = (endsAt: string) => {
+  const d = uyClock(endsAt);
+  return d.getUTCHours() === 0 && d.getUTCMinutes() === 0
+    ? new Date(d.getTime() - 1)
+    : d;
+};
 /**
- * The shop's notice, "15% menos pagando por transferencia · hasta el 31/12", in three parts so
- * only the figure carries the accent: what comes before the percentage, the percentage as the
- * label writes it ("15%") and the rest. A label without it is all `before`.
+ * A text of the notice nobody typed: what the panel suggests for either scope ("15% menos pagando
+ * por transferencia", "15% menos en toda la tienda") or T131 suggested ("15% OFF en toda la
+ * tienda"), with any percentage. The shop then writes the headline itself from the campaign.
  */
-export function noticeParts(c: PublicCampaign) {
-  const text = [c.label, endsText(c.endsAt)].filter(Boolean).join(" · ");
-  const figure = `${c.percent}%`;
-  const at = text.indexOf(figure);
-  return at < 0
-    ? { before: text, figure: "", after: "" }
-    : {
-        before: text.slice(0, at),
-        figure,
-        after: text.slice(at + figure.length),
-      };
+export const isSuggestedLabel = (label: string) =>
+  /^(\d+% (menos pagando por transferencia|menos en toda la tienda|OFF en toda la tienda))?$/.test(
+    label.trim(),
+  );
+export const capitalized = (s: string) =>
+  s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * The shop's notice (T134): a headline and a second line, both from the campaign.
+ * - Headline: "En diciembre, 15% menos por transferencia" ("… en toda la tienda" for every
+ *   payment). The month is said only when the campaign's last day falls in the month we are in
+ *   (Montevideo): with no end, or one in a later month, it is just "15% menos por transferencia".
+ *   A text the administrator typed in "Texto del aviso" replaces the headline as it is.
+ * - Second line: until when and what a card pays, "Hasta el 31/12 · con tarjeta, el precio de
+ *   lista" ("… con tarjeta o por transferencia" for every payment); without an end, only the
+ *   second half.
+ */
+export function noticeText(c: PublicCampaign, now: number) {
+  const transfer = transferOnly(c);
+  let headline = c.label.trim();
+  if (isSuggestedLabel(headline)) {
+    const today = new Date(now - UY_OFFSET_MS);
+    const last =
+      c.endsAt && !Number.isNaN(Date.parse(c.endsAt)) ? lastDay(c.endsAt) : null;
+    const thisMonth =
+      !!last &&
+      last.getUTCMonth() === today.getUTCMonth() &&
+      last.getUTCFullYear() === today.getUTCFullYear();
+    headline =
+      (thisMonth ? `En ${MONTHS[last!.getUTCMonth()]}, ` : "") +
+      `${c.percent}% menos ` +
+      (transfer ? "por transferencia" : "en toda la tienda");
+  }
+  const sub = capitalized(
+    [
+      endsText(c.endsAt),
+      transfer
+        ? "con tarjeta, el precio de lista"
+        : "con tarjeta o por transferencia",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  return { headline, sub };
 }
+/** "Hasta el 31/12": until when, as a line of its own; "" without an end. */
+export const untilText = (endsAt: string | null | undefined) =>
+  capitalized(endsText(endsAt));
 /** "15% menos por transferencia" / "15% menos": the discount in a few words. */
 export const discountText = (c: {
   percent: number;
   appliesTo?: CampaignScope;
 }) => `${c.percent}% menos` + (transferOnly(c) ? " por transferencia" : "");
-/** "15% menos · hasta el 31/12": under a transfer price, which already says "por transferencia". */
-export const offerNote = (c: PublicCampaign) =>
-  [`${c.percent}% menos`, endsText(c.endsAt)].filter(Boolean).join(" · ");
 /** What a campaign took off an order: "15% menos por transferencia" and the amount saved. Null
  * for an order without a discount (a card order during a transfer-only campaign, T132). */
 export function orderDiscount(o: {

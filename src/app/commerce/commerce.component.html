@@ -625,8 +625,19 @@
                       }
                     </p>
                     @if (switchOffer(order); as offer) {
-                      <!-- T132: lo que queda el pedido si lo pasa a transferencia, antes de pasarlo. -->
-                      <p class="small">{{ offer }}</p>
+                      <!-- T134: lo que queda el pedido si lo pasa a transferencia, antes de
+                           pasarlo, como los dos precios de toda la tienda. -->
+                      <div class="switch-offer price-rows">
+                        <p class="price-row">
+                          <span>Con tarjeta</span
+                          ><strong>{{ offer.card }}</strong>
+                        </p>
+                        <p class="price-row price-row--on">
+                          <span>Por transferencia</span
+                          ><strong>{{ offer.transfer }}</strong>
+                        </p>
+                        <p class="small switch-offer__note">{{ offer.note }}</p>
+                      </div>
                     }
                     <div class="actions">
                       <button

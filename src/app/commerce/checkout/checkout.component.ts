@@ -121,7 +121,8 @@ export class CheckoutComponent {
   });
   /**
    * Each payment option with its own total, when they differ (a transfer-only campaign, T132):
-   * card the list price, transfer the discounted one and what it saves, until when.
+   * card the list price, transfer the discounted one with what it saves ("Ahorrás $ 585") and
+   * a second line ("15% menos · hasta el 31/12").
    */
   readonly optionTotals = computed(() => {
     const q = this.shop.quote();
@@ -133,40 +134,34 @@ export class CheckoutComponent {
     return {
       card: money(totals.card.totalMinor),
       transfer: money(totals.transfer.totalMinor),
-      // "15% menos hasta el 31/12: ahorrás $ 585". Each half stays whole (no-break spaces), so a
-      // narrow phone breaks the line between them and nowhere else.
-      offer:
+      saved: saved > 0 ? `Ahorrás ${money(saved)}` : "",
+      note:
         saved > 0 && q.campaign
           ? [
-              [
-                `${q.campaign.percent}% menos`,
-                endsText(this.shop.campaign()?.endsAt),
-              ]
-                .filter(Boolean)
-                .join(" ") + ":",
-              `ahorrás ${money(saved)}`,
+              `${q.campaign.percent}% menos`,
+              endsText(this.shop.campaign()?.endsAt),
             ]
-              .map((part) => part.replace(/ /g, "\u00a0"))
-              .join(" ")
+              .filter(Boolean)
+              .join(" · ")
           : "",
     };
   });
   /**
-   * One quiet line under the total about the price the buyer is not seeing (T131, T132). Card
-   * chosen while a transfer would pay less: "Por transferencia pagás $ 3.315". Before the review
-   * (no quote yet) the catalog's own figures: what a transfer would pay, or what the campaign
-   * already took off.
+   * The price the buyer is not seeing, as one filled row under the total (T134). Card chosen while
+   * a transfer would pay less: "Por transferencia  $ 3.315". Before the review (no quote yet) the
+   * catalog's own figures: what a transfer would pay, or what the campaign already took off ("Ya
+   * con 15% menos  ahorrás $ 585").
    */
-  readonly priceHint = computed(() => {
+  readonly otherPrice = computed(() => {
     const q = this.shop.quote();
     if (q) {
       const o = this.optionTotals();
       return o && this.shop.payWith() !== "transfer" && this.shop.transferEnabled()
-        ? `Por transferencia pagás ${o.transfer}`
-        : "";
+        ? { label: "Por transferencia", amount: o.transfer }
+        : null;
     }
     const campaign = this.shop.campaign();
-    if (!campaign) return "";
+    if (!campaign) return null;
     let list = 0;
     let charged = 0;
     let transfer = 0;
@@ -178,11 +173,14 @@ export class CheckoutComponent {
     }
     if (transferOnly(campaign))
       return transfer < charged
-        ? `Por transferencia ${this.shop.money(transfer)} · ${campaign.percent}% menos`
-        : "";
+        ? { label: "Por transferencia", amount: this.shop.money(transfer) }
+        : null;
     return list > charged
-      ? `Ya con ${campaign.percent}% menos: ahorrás ${this.shop.money(list - charged)}`
-      : "";
+      ? {
+          label: `Ya con ${campaign.percent}% menos`,
+          amount: `ahorrás ${this.shop.money(list - charged)}`,
+        }
+      : null;
   });
   readonly thumbs = computed(() =>
     this.shop

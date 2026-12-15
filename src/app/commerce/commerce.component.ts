@@ -61,13 +61,25 @@ export class CommerceComponent {
   readonly withdrawalLabel = WITHDRAWAL_LABEL;
   readonly shippingSummary = shippingSummary;
   readonly shippingFollowUp = shippingFollowUp;
-  /** Card rejected while a transfer would pay less (T132): "Por transferencia pagás $ 3.315 ·
-   * 15% menos hasta el 31/12", the API's figure for this order, before the buyer switches. */
+  /** Card rejected while a transfer would pay less (T132), before the buyer switches: the
+   * order's total by card and the API's figure by transfer, and "Ahorrás $ 585 · 15% menos ·
+   * hasta el 31/12". */
   switchOffer(order: Order) {
     const s = this.shop.transferEnabled() && order.transferSwitch;
+    const money = (minor: number) => this.shop.money(minor, order.currency);
     return s
-      ? `Por transferencia pagás ${this.shop.money(s.totalMinor, order.currency)} · ${s.percent}% menos ${endsText(s.endsAt)}`.trim()
-      : "";
+      ? {
+          card: money(order.totalMinor),
+          transfer: money(s.totalMinor),
+          note: [
+            `Ahorrás ${money(s.savingsMinor)}`,
+            `${s.percent}% menos`,
+            endsText(s.endsAt),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        }
+      : null;
   }
   /** "Qué pasa ahora" de la confirmación, según cómo se paga. */
   nextSteps(order: Order) {

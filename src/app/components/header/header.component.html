@@ -4,11 +4,10 @@
   [class.header--commerce]="shop.enabled"
 >
   @if (notice(); as n) {
-    <!-- Campaña (T132): una línea del propio encabezado; sólo la cifra lleva el color. -->
-    <p class="notice">
-      <span class="notice__text"
-        >{{ n.before }}<strong>{{ n.figure }}</strong>{{ n.after }}</span
-      >
+    <!-- Campaña (T134): franja beige con el titular y, debajo, hasta cuándo y qué paga la tarjeta. -->
+    <p class="notice" #band>
+      <span class="notice__headline">{{ n.headline }}</span>
+      <span class="notice__sub">{{ n.sub }}</span>
     </p>
   }
   <div class="header__inner container">

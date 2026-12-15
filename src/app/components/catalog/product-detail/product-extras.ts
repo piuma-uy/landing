@@ -28,16 +28,26 @@ import { ProductType } from "../../../models/catalog.model";
     >
       <div class="buy-bar__text">
         <span class="buy-bar__name">{{ choice() }}</span>
-        <strong class="buy-bar__price">{{ price() }}</strong>
-        @if (transferPrice()) {
-          <!-- Campaña (T132): la misma línea que en la ficha, debajo del precio. -->
-          <span class="price-note buy-bar__offer"
-            ><strong>{{ transferPrice() }}</strong> por transferencia</span
-          >
-        } @else if (listPrice()) {
-          <span class="price-note buy-bar__offer"
-            ><s><span class="sr-only">Antes </span>{{ listPrice() }}</s></span
-          >
+        @if (offer(); as o) {
+          <!-- Campaña (T134): el mismo par de precios de la ficha, compacto. -->
+          <span class="buy-bar__pair">
+            <span class="buy-bar__cell">
+              <small>{{ o.plainShort }}</small>
+              <strong>
+                @if (o.struck) {
+                  <s>{{ o.plain }}</s>
+                } @else {
+                  {{ o.plain }}
+                }
+              </strong>
+            </span>
+            <span class="buy-bar__cell buy-bar__cell--on">
+              <small>{{ o.onShort }}</small>
+              <strong>{{ o.on }}</strong>
+            </span>
+          </span>
+        } @else {
+          <strong class="buy-bar__price">{{ price() }}</strong>
         }
       </div>
       <button
@@ -59,10 +69,14 @@ export class BuyBarComponent {
   /** "Queen · Blanco". */
   readonly choice = input.required<string>();
   readonly price = input.required<string>();
-  /** Transfer-only campaign (T132): what a transfer pays, "$ 3.315"; "" without one. */
-  readonly transferPrice = input("");
-  /** Campaign for every payment (T131): the list price, struck through; "" without one. */
-  readonly listPrice = input("");
+  /** Campaign (T134): the two prices of the product page (its `offer`); null without one. */
+  readonly offer = input<{
+    plainShort: string;
+    plain: string;
+    struck: boolean;
+    onShort: string;
+    on: string;
+  } | null>(null);
   readonly soldOut = input.required<boolean>();
   readonly disabled = input.required<boolean>();
   readonly add = output<void>();

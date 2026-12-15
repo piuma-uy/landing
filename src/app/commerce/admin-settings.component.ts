@@ -39,16 +39,14 @@ import {
   type ZoneForm,
 } from "./settings-form";
 import { historyItem } from "./settings-history-items";
-import { endsText, type CampaignScope } from "./campaign";
+import { endsText, noticeText, type CampaignScope } from "./campaign";
 import {
   PREVIEW_LIST_MINOR,
   SCOPES,
   STATE_LABELS,
   campaignState,
-  isSuggestedLabel,
   previewMinor,
   startsText,
-  suggestedLabel,
 } from "./campaign-panel";
 import { DEPARTMENTS } from "./shipping";
 import type { Settings } from "./transfer";
@@ -137,19 +135,26 @@ export class AdminSettingsComponent {
   readonly shipping = this.section("shipping");
   readonly limits = this.section("limits");
   readonly campaign = this.section("campaign");
-  /** "15% OFF en toda la tienda" for the percentage typed (15 while it is not a number). */
   readonly scopes = SCOPES;
-  suggestedLabel(percent: number | null, appliesTo?: CampaignScope) {
-    const p = Number(percent);
-    return suggestedLabel(
-      Number.isInteger(p) && p >= 1 && p <= 90 ? p : 15,
-      appliesTo,
+  /**
+   * The shop's notice for what the form says now (T134), with the storefront's own function: the
+   * headline ("En diciembre, 15% menos por transferencia", or the text typed) and the second line
+   * ("Hasta el 31/12 · con tarjeta, el precio de lista"). `label` "" asks for the headline the
+   * shop writes by itself (the field's placeholder).
+   */
+  noticePreview(f: CampaignForm, label = f.label) {
+    const p = Number(f.percent);
+    return noticeText(
+      {
+        percent: Number.isInteger(p) && p >= 1 && p <= 90 ? p : 15,
+        label,
+        endsAt: campaignForm(f).endsAt ?? null,
+        ...(f.appliesTo ? { appliesTo: f.appliesTo } : {}),
+      },
+      Date.now(),
     );
   }
-  /** "Se aplica a": a notice nobody typed (empty, or the suggestion) follows the new scope. */
   chooseScope(f: CampaignForm, appliesTo: CampaignScope) {
-    if (isSuggestedLabel(f.label, Number(f.percent)))
-      f.label = this.suggestedLabel(f.percent, appliesTo);
     f.appliesTo = appliesTo;
   }
   /** Outcome of the last save of each section: saved, or why the form changed under Piuma. */
