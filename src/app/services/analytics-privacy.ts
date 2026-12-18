@@ -1,4 +1,5 @@
-// Privacidad de los eventos de analytics (FE-08). Sin Angular para poder testearlo con node --test.
+// Privacidad de los eventos de analytics (FE-08) y qué errores no son nuestros (T136). Sin Angular
+// para poder testearlo con node --test.
 
 /** Do Not Track o Global Privacy Control encendidos: no se manda nada. */
 export function optedOut(nav: {
@@ -84,6 +85,27 @@ export function stackFrames(
   // PostHog lists frames oldest first, like Sentry.
   return frames.reverse();
 }
+
+/**
+ * Errores lanzados por código que el navegador inyecta en la página, no por la tienda (T136): no
+ * se mandan. El navegador interno de Instagram/Facebook en Android corre
+ * `iabjs://navigation_performance_logger_android` y, cuando su puente con la app ya no existe, tira
+ * «Error invoking postMessage: Java object is gone» (sendINPMessage → sendDataToNative), a veces a
+ * través de zone.js; la visita sigue sin problema. Cuenta sólo dónde se lanzó: el frame más interno
+ * con un esquema que no es http(s) (`iabjs://`, extensiones como `chrome-extension://`), o ese mensaje
+ * (también envuelto por zone.js, sin stack o con stack sin frames legibles). Un error de nuestro
+ * bundle se manda aunque pase por polyfills/zone.js o por código inyectado más abajo en el stack
+ * (el de Instagram puede envolver funciones que llaman a las nuestras), y uno sin stack también.
+ */
+export function thrownByInjectedCode({ value, stacktrace }: ExceptionEntry): boolean {
+  if (value.includes("Java object is gone")) return true;
+  // Frames del más viejo al más nuevo: el último es donde se lanzó. Los nuestros quedan relativos.
+  const thrownIn = stacktrace?.frames.at(-1)?.filename ?? "";
+  const scheme = /^([a-z][a-z\d+.-]*):/i.exec(thrownIn)?.[1]?.toLowerCase();
+  return !!scheme && scheme !== "http" && scheme !== "https";
+}
+
+type ExceptionEntry = ReturnType<typeof exceptionProperties>["$exception_list"][number];
 
 /** Propiedades de un `$exception` de PostHog: tipo, mensaje y stack recortados, sin datos personales. */
 export function exceptionProperties(error: unknown, origin: string) {

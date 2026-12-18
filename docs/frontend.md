@@ -209,7 +209,10 @@ uso y errores a [PostHog Cloud](https://posthog.com) región **US** (proyecto 70
 (`product_viewed`, `add_to_cart`, `checkout_started`, `payment_method_selected`, `order_created`, `mercadopago_opened`,
 `payment_return`, `payment_approved`), `category_viewed`, `whatsapp_clicked` y los errores no atrapados como `$exception`
 (`ReportingErrorHandler`, con `provideBrowserGlobalErrorListeners`; mensaje y stack recortados, sin mails ni números largos,
-hasta 10 distintos por visita). Sin cookies: `distinct_id` es un UUIDv7 al azar de la pestaña (`sessionStorage`), eventos
+hasta 10 distintos por visita). No se mandan los errores que lanza código inyectado por el navegador
+(`thrownByInjectedCode`, T136): el frame más interno con esquema que no es http(s), como el `iabjs://` del navegador
+interno de Instagram/Facebook en Android y las extensiones, o el mensaje «Java object is gone» de ese navegador; los
+nuestros se mandan aunque pasen por zone.js o los llame código inyectado. Sin cookies: `distinct_id` es un UUIDv7 al azar de la pestaña (`sessionStorage`), eventos
 anónimos, sólo la ruta de la URL y el origen del referrer. Respeta Do Not Track y Global Privacy Control. Al activarlo,
 sumar `https://us.i.posthog.com` a `frontend_connect_src` de `piuma-backend/infra` (CSP `connect-src`). Qué ver dónde,
 alta de la cuenta y privacidad: [`piuma-backend/docs/monitoreo.md`](https://github.com/piuma-uy/piuma-backend/blob/main/docs/monitoreo.md).

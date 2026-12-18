@@ -6,6 +6,7 @@ import {
   referrerOrigin,
   scrub,
   stackFrames,
+  thrownByInjectedCode,
   uuidv7,
 } from "../src/app/services/analytics-privacy.ts";
 
@@ -95,4 +96,39 @@ test("an exception becomes PostHog's $exception_list without personal data (T97)
   assert.equal(thrown!.value, "roto");
   assert.equal(thrown!.mechanism.synthetic, true);
   assert.equal("stacktrace" in thrown!, false);
+});
+
+test("errors thrown by code the browser injects are not sent; ours are, also through zone.js (T136)", () => {
+  const injected = (error: unknown) =>
+    thrownByInjectedCode(exceptionProperties(error, "https://piuma.uy").$exception_list[0]!);
+  const thrown = (message: string, ...frames: string[]) =>
+    Object.assign(new Error(message), { stack: [`Error: ${message}`, ...frames].join("\n") });
+  const zone = [
+    "    at _ZoneDelegate.invokeTask (https://piuma.uy/polyfills-ABC.js:1:7000)",
+    "    at ZoneTask.invokeTask (https://piuma.uy/polyfills-ABC.js:1:8000)",
+  ];
+  const instagram = [
+    "    at sendDataToNative (iabjs://navigation_performance_logger_android:1:1234)",
+    "    at sendINPMessage (iabjs://navigation_performance_logger_android:1:2345)",
+    "    at iabjs://navigation_performance_logger_android:1:3456",
+  ];
+  // PostHog since 2026-12-09: Instagram/Facebook's in-app browser on Android.
+  const java = "Error invoking postMessage: Java object is gone";
+  assert.equal(injected(thrown(java, ...instagram, ...zone)), true);
+  assert.equal(injected(thrown("Otro mensaje", ...instagram, ...zone)), true);
+  assert.equal(injected(thrown(java)), true);
+  assert.equal(injected(thrown(`Uncaught (in promise): Error: ${java}`, ...zone)), true);
+  assert.equal(injected(thrown("x", "    at chrome-extension://abc/inject.js:3:4", ...zone)), true);
+  assert.equal(injected(thrown("x", "inject@moz-extension://abc/inject.js:3:4")), true);
+
+  // Ours: thrown in the bundle or the polyfills, through zone.js, even when injected code called it.
+  const ours = ["    at ze (https://piuma.uy/main-ABC.js:1:2345)", ...zone];
+  assert.equal(injected(thrown("Cannot read properties of undefined (reading 'sku')", ...ours)), false);
+  assert.equal(injected(thrown("x", ...ours, ...instagram)), false);
+  assert.equal(injected(thrown("x", "    at https://piuma.uy/polyfills-ABC.js:1:10")), false);
+  assert.equal(injected(thrown("x", "    at f (https://cdn.example.test/lib.js:1:2)")), false);
+  // Without a stack, or not an Error: sent as before.
+  assert.equal(injected(Object.assign(new Error("Sin stack"), { stack: undefined })), false);
+  assert.equal(injected(thrown("Sin frames legibles", "    at <anonymous>")), false);
+  assert.equal(injected("roto"), false);
 });
