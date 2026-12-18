@@ -4,6 +4,7 @@ import {
   exceptionProperties,
   optedOut,
   referrerOrigin,
+  thrownByInjectedCode,
   uuidv7,
 } from "./analytics-privacy";
 
@@ -65,11 +66,17 @@ export class AnalyticsService {
     this.capture(name, data);
   }
 
-  /** Error no atrapado del front como `$exception` de PostHog Error Tracking. */
+  /**
+   * Error no atrapado del front como `$exception` de PostHog Error Tracking. Los que lanza código
+   * inyectado por el navegador (el de Instagram en Android, extensiones) no son de la tienda: no se
+   * mandan ni gastan el cupo de la visita (`thrownByInjectedCode`, T136).
+   */
   exception(error: unknown): void {
     if (!this.endpoint) return;
     const properties = exceptionProperties(error, location.origin);
-    const key = properties.$exception_list[0]!.value;
+    const entry = properties.$exception_list[0]!;
+    if (thrownByInjectedCode(entry)) return;
+    const key = entry.value;
     if (this.exceptions.has(key) || this.exceptions.size >= MAX_EXCEPTIONS) return;
     this.exceptions.add(key);
     this.capture("$exception", properties);
